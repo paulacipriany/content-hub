@@ -103,13 +103,14 @@ const SettingsTeamPage = () => {
     const { data, error } = await supabase.functions.invoke('admin-delete-user', { body: { user_id: userId } });
     const msg = error?.message || data?.error;
     if (msg) {
-      toast({ title: 'Erro ao remover usuário', description: msg, variant: 'destructive' });
-    } else {
-      toast({ title: 'Usuário removido com sucesso' });
-      await fetchUsers();
-      await fetchPendingUsersCount();
+      console.error('Delete user error:', msg);
+      throw new Error('Não foi possível remover o usuário: ' + msg);
     }
+    toast({ title: 'Usuário removido com sucesso' });
+    await fetchUsers();
+    await fetchPendingUsersCount();
   };
+
 
   const handleApprove = async (u: UserRow) => {
     await supabase.from('user_roles').update({ role: 'social_media' as any }).eq('user_id', u.user_id);
