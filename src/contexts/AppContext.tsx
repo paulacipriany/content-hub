@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { ContentWithRelations, DbProject, WorkflowStatus } from '@/data/types';
-import { cn, withTimeout } from '@/lib/utils';
+import { cn, withTimeout, withRetry } from '@/lib/utils';
 import { applyClientPalette } from '@/lib/clientPalette';
 
 interface AppContextType {
@@ -78,20 +78,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setLoading(true);
 
     try {
-      // Initial fetch of pending users
-      await withTimeout(fetchPendingUsersCount());
+      // Initial fetch of pending users (non-blocking: não deve derrubar a carga)
+      withRetry(() => fetchPendingUsersCount()).catch(() => {});
 
-      const [projectsRes, contentsRes] = await withTimeout(Promise.all([
+      const [projectsRes, contentsRes] = await withRetry(() => Promise.all([
         supabase.from('projects').select('*').order('created_at', { ascending: false }),
         supabase.from('contents').select('*').order('created_at', { ascending: false }).limit(200),
-      ]), 25000);
+      ]), { ms: 25000 });
 
       let projectsList = (projectsRes.data ?? []) as DbProject[];
       let contentsList = (contentsRes.data ?? []) as ContentWithRelations[];
 
       // For client-role users, only show projects they are members of
       if (role === 'client') {
-        const { data: memberships } = await withTimeout(supabase
+        const { data: memberships } = await withRetry(() => supabase
           .from('project_members')
           .select('project_id')
           .eq('user_id', user.id));
@@ -107,12 +107,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
 
       if (userIds.size > 0) {
-        const { data: profiles } = await withTimeout(supabase
+        const { data: profiles } = await withRetry(() => supabase
           .from('profiles')
           .select('*')
           .in('user_id', Array.from(userIds)));
 
-        const profileMap = new Map((profiles ?? []).map(p => [p.user_id, p]));
+
+        const profileMap = new Map<string, any>((profiles ?? []).map((p: any) => [p.user_id, p]));
 
         contentsList.forEach(c => {
           c.assignee_profile = c.assignee_id ? profileMap.get(c.assignee_id) ?? null : null;
