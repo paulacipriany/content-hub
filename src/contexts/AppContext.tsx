@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { ContentWithRelations, DbProject, WorkflowStatus } from '@/data/types';
-import { cn, withTimeout } from '@/lib/utils';
+import { cn, withTimeout, withRetry } from '@/lib/utils';
 import { applyClientPalette } from '@/lib/clientPalette';
 
 interface AppContextType {
@@ -113,7 +113,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .in('user_id', Array.from(userIds)));
 
 
-        const profileMap = new Map((profiles ?? []).map(p => [p.user_id, p]));
+        const profileMap = new Map<string, any>((profiles ?? []).map((p: any) => [p.user_id, p]));
 
         contentsList.forEach(c => {
           c.assignee_profile = c.assignee_id ? profileMap.get(c.assignee_id) ?? null : null;
