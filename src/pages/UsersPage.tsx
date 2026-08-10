@@ -129,13 +129,13 @@ const UsersPage = () => {
     const errorMessage = error?.message || data?.error;
     if (errorMessage) {
       console.error("Delete user error:", errorMessage);
-      toast.error('Erro ao remover usuário: ' + errorMessage);
-    } else {
-      toast.success('Usuário removido');
-      await fetchUsers();
-      await fetchPendingUsersCount();
+      throw new Error('Não foi possível remover o usuário: ' + errorMessage);
     }
+    toast.success('Usuário removido com sucesso');
+    await fetchUsers();
+    await fetchPendingUsersCount();
   };
+
 
   const openEdit = async (u: UserRow) => {
     setEditUser(u);
