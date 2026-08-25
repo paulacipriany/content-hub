@@ -37,91 +37,119 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchProfileAndRole = async (userId: string) => {
+  const fetchProfileAndRole = useCallback(async (userId: string, currentUser?: User | null) => {
     try {
-      const [profileRes, roleRes] = await withTimeout(Promise.all([
-        supabase.from('profiles').select('*').eq('user_id', userId).single(),
-        supabase.rpc('get_user_role', { _user_id: userId }),
-      ]));
+      const [profileRes, roleRes] = await withRetry(
+        () => Promise.all([
+          supabase.from('profiles').select('*').eq('user_id', userId).maybeSingle(),
+          supabase.rpc('get_user_role', { _user_id: userId }),
+        ]),
+        { retries: 2, ms: 8000, delay: 400 }
+      ).catch(err => {
+        console.warn('fetchProfileAndRole warning:', err);
+        return [{ data: null, error: err }, { data: null, error: err }];
+      });
       
-      if (profileRes.data) {
+      if (profileRes?.data) {
         setProfile(profileRes.data as Profile);
         console.log('Profile fetched:', profileRes.data);
-      } else if (profileRes.error) {
-        console.warn('Error fetching profile:', profileRes.error);
+      } else if (currentUser) {
+        // Fallback profile if record is still propagating
+        setProfile(prev => prev ?? {
+          id: userId,
+          user_id: userId,
+          display_name: currentUser.user_metadata?.display_name || currentUser.email?.split('@')[0] || 'Usuário',
+          avatar_url: currentUser.user_metadata?.avatar_url || null,
+          theme: 'light',
+          approved: true,
+        });
       }
       
-      if (roleRes.data) {
+      if (roleRes?.data) {
         setRole(roleRes.data as AppRole);
         console.log('Role fetched:', roleRes.data);
-      } else if (roleRes.error) {
-        console.warn('Error fetching role:', roleRes.error);
+      } else if (currentUser?.user_metadata?.role) {
+        setRole(currentUser.user_metadata.role as AppRole);
+      } else {
+        setRole(prev => prev ?? 'social_media');
       }
     } catch (err) {
       console.error('Fatal error in fetchProfileAndRole:', err);
     }
-  };
+  }, []);
 
   useEffect(() => {
     console.log('AuthContext: Initializing...');
     let mounted = true;
+    let initialized = false;
 
-    // Fallback timeout: if still loading after 5 seconds, force stop loading
+    // Safety timeout: ensure loading spinner doesn't hang indefinitely
     const timeout = setTimeout(() => {
-      if (mounted && loading) {
-        console.warn('AuthContext: Loading timeout reached, forcing loading to false');
+      if (mounted) {
         setLoading(false);
       }
-    }, 5000);
+    }, 6000);
+
+    const initAuth = async () => {
+      try {
+        const { data: { session: initialSession }, error } = await supabase.auth.getSession();
+        if (error) throw error;
+
+        if (!mounted) return;
+
+        setSession(initialSession);
+        setUser(initialSession?.user ?? null);
+
+        if (initialSession?.user) {
+          await fetchProfileAndRole(initialSession.user.id, initialSession.user);
+        } else {
+          setProfile(null);
+          setRole(null);
+        }
+      } catch (err) {
+        console.error('AuthContext: getSession failed:', err);
+      } finally {
+        initialized = true;
+        if (mounted) setLoading(false);
+      }
+    };
+
+    initAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        console.log('AuthContext: onAuthStateChange event:', _event);
+      async (event, newSession) => {
+        console.log('AuthContext: onAuthStateChange event:', event);
         if (!mounted) return;
-        
-        setSession(session);
-        setUser(session?.user ?? null);
-        try {
-          if (session?.user) {
-            await fetchProfileAndRole(session.user.id);
-          } else {
-            setProfile(null);
-            setRole(null);
-          }
-        } catch (err) {
-          console.error('AuthContext: Error in onAuthStateChange handler:', err);
-        } finally {
+
+        // Skip duplicate work if getSession already handled INITIAL_SESSION
+        if (event === 'INITIAL_SESSION' && initialized) {
+          return;
+        }
+
+        setSession(newSession);
+        setUser(newSession?.user ?? null);
+
+        if (event === 'SIGNED_OUT') {
+          setProfile(null);
+          setRole(null);
+          setLoading(false);
+        } else if (newSession?.user) {
+          await fetchProfileAndRole(newSession.user.id, newSession.user);
+          if (mounted) setLoading(false);
+        } else {
+          setProfile(null);
+          setRole(null);
           if (mounted) setLoading(false);
         }
       }
     );
-
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      console.log('AuthContext: getSession completed');
-      if (!mounted) return;
-      
-      setSession(session);
-      setUser(session?.user ?? null);
-      try {
-        if (session?.user) {
-          await fetchProfileAndRole(session.user.id);
-        }
-      } catch (err) {
-        console.error('AuthContext: Error in getSession handler:', err);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }).catch(err => {
-      console.error('AuthContext: getSession failed:', err);
-      if (mounted) setLoading(false);
-    });
 
     return () => {
       mounted = false;
       clearTimeout(timeout);
       subscription.unsubscribe();
     };
-  }, []);
+  }, [fetchProfileAndRole]);
 
   const signUp = async (email: string, password: string, displayName: string, role: AppRole) => {
     const { error } = await supabase.auth.signUp({
