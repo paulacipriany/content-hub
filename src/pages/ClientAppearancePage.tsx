@@ -24,6 +24,7 @@ const ClientAppearancePage = () => {
   const [color, setColor] = useState(selectedProject?.color ?? COLORS[0]);
   const [logoUrl, setLogoUrl] = useState<string | null>((selectedProject as any)?.logo_url ?? null);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [saving, setSaving] = useState(false);
 
   if (!selectedProject) return null;
@@ -36,17 +37,69 @@ const ClientAppearancePage = () => {
 
   const handleLogoUpload = async (file: File) => {
     setUploading(true);
+    setUploadProgress(5);
     const ext = file.name.split('.').pop();
     const path = `${selectedProject.id}.${ext}`;
-    const { error } = await supabase.storage.from('client-logos').upload(path, file, { upsert: true });
-    if (error) {
-      toast({ title: 'Erro ao enviar logo', description: error.message, variant: 'destructive' });
+
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+    const { data: { session } } = await supabase.auth.getSession();
+
+    if (supabaseUrl && supabaseKey) {
+      const xhr = new XMLHttpRequest();
+      const url = `${supabaseUrl}/storage/v1/object/client-logos/${path}`;
+      xhr.open('POST', url);
+      xhr.setRequestHeader('apikey', supabaseKey);
+      if (session?.access_token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${session.access_token}`);
+      }
+      xhr.setRequestHeader('x-upsert', 'true');
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const percent = Math.round((event.loaded / event.total) * 100);
+          setUploadProgress(Math.min(percent, 99));
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          setUploadProgress(100);
+          const { data: { publicUrl } } = supabase.storage.from('client-logos').getPublicUrl(path);
+          setLogoUrl(publicUrl);
+        } else {
+          toast({ title: 'Erro ao enviar logo', variant: 'destructive' });
+        }
+        setUploading(false);
+        setUploadProgress(0);
+      };
+
+      xhr.onerror = () => {
+        toast({ title: 'Erro de rede ao enviar logo', variant: 'destructive' });
+        setUploading(false);
+        setUploadProgress(0);
+      };
+
+      xhr.send(file);
+    } else {
+      let progress = 15;
+      setUploadProgress(progress);
+      const timer = setInterval(() => {
+        progress = Math.min(progress + 15, 90);
+        setUploadProgress(progress);
+      }, 80);
+      const { error } = await supabase.storage.from('client-logos').upload(path, file, { upsert: true });
+      clearInterval(timer);
+      if (error) {
+        toast({ title: 'Erro ao enviar logo', description: error.message, variant: 'destructive' });
+      } else {
+        setUploadProgress(100);
+        const { data: { publicUrl } } = supabase.storage.from('client-logos').getPublicUrl(path);
+        setLogoUrl(publicUrl);
+      }
       setUploading(false);
-      return;
+      setUploadProgress(0);
     }
-    const { data: { publicUrl } } = supabase.storage.from('client-logos').getPublicUrl(path);
-    setLogoUrl(publicUrl);
-    setUploading(false);
   };
 
   const handleRemoveLogo = () => {
@@ -96,11 +149,15 @@ const ClientAppearancePage = () => {
           <div className="flex items-center gap-4">
             <button
               type="button"
+              disabled={uploading}
               onClick={() => fileRef.current?.click()}
-              className="w-20 h-20 rounded-xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden hover:border-primary/40 transition-colors flex-shrink-0"
+              className="w-20 h-20 rounded-xl border-2 border-dashed border-border flex flex-col items-center justify-center overflow-hidden hover:border-primary/40 transition-colors flex-shrink-0 relative disabled:opacity-90"
             >
               {uploading ? (
-                <Loader2 size={24} className="animate-spin text-primary" />
+                <div className="flex flex-col items-center justify-center gap-1">
+                  <Loader2 size={22} className="animate-spin text-primary" />
+                  <span className="text-xs font-bold text-primary">{uploadProgress}%</span>
+                </div>
               ) : logoUrl ? (
                 <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
               ) : (
@@ -119,10 +176,22 @@ const ClientAppearancePage = () => {
               }}
             />
             <div className="space-y-1.5">
-              <p className="text-sm text-muted-foreground">
-                {logoUrl ? 'Clique na imagem para trocar o logo' : 'Clique para adicionar um logo'}
+              <p className="text-sm text-muted-foreground font-medium">
+                {uploading
+                  ? `Enviando logo (${uploadProgress}%)...`
+                  : logoUrl
+                  ? 'Clique na imagem para trocar o logo'
+                  : 'Clique para adicionar um logo'}
               </p>
-              {logoUrl && (
+              {uploading && (
+                <div className="w-32 h-1.5 bg-secondary rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-primary transition-all duration-150 rounded-full"
+                    style={{ width: `${uploadProgress}%` }}
+                  />
+                </div>
+              )}
+              {logoUrl && !uploading && (
                 <button
                   onClick={handleRemoveLogo}
                   className="flex items-center gap-1 text-xs text-destructive hover:underline"

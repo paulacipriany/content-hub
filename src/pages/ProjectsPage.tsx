@@ -24,26 +24,107 @@ import {
 
 const COLORS = ['#F97316', '#8B5CF6', '#10B981', '#3B82F6', '#EF4444', '#EC4899', '#14B8A6', '#F59E0B'];
 
-const uploadLogo = async (projectId: string, file: File): Promise<string | null> => {
-  const ext = file.name.split('.').pop();
-  const path = `${projectId}.${ext}`;
-  const { error } = await supabase.storage.from('client-logos').upload(path, file, { upsert: true });
-  if (error) return null;
-  const { data: { publicUrl } } = supabase.storage.from('client-logos').getPublicUrl(path);
-  return publicUrl;
+const uploadLogo = (
+  projectId: string,
+  file: File,
+  onProgress?: (percent: number) => void
+): Promise<string | null> => {
+  return new Promise(async (resolve) => {
+    try {
+      const ext = file.name.split('.').pop();
+      const path = `${projectId}.${ext}`;
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+      const { data: { session } } = await supabase.auth.getSession();
+
+      if (onProgress) onProgress(5);
+
+      if (supabaseUrl && supabaseKey) {
+        const xhr = new XMLHttpRequest();
+        const url = `${supabaseUrl}/storage/v1/object/client-logos/${path}`;
+        xhr.open('POST', url);
+        xhr.setRequestHeader('apikey', supabaseKey);
+        if (session?.access_token) {
+          xhr.setRequestHeader('Authorization', `Bearer ${session.access_token}`);
+        }
+        xhr.setRequestHeader('x-upsert', 'true');
+
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            const percent = Math.round((event.loaded / event.total) * 100);
+            if (onProgress) onProgress(Math.min(percent, 99));
+          }
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            if (onProgress) onProgress(100);
+            const { data: { publicUrl } } = supabase.storage.from('client-logos').getPublicUrl(path);
+            resolve(publicUrl);
+          } else {
+            uploadWithSdk();
+          }
+        };
+
+        xhr.onerror = () => {
+          uploadWithSdk();
+        };
+
+        xhr.send(file);
+      } else {
+        uploadWithSdk();
+      }
+
+      async function uploadWithSdk() {
+        let progress = 15;
+        if (onProgress) onProgress(progress);
+        const timer = setInterval(() => {
+          progress = Math.min(progress + 15, 90);
+          if (onProgress) onProgress(progress);
+        }, 80);
+        const { error } = await supabase.storage.from('client-logos').upload(path, file, { upsert: true });
+        clearInterval(timer);
+        if (error) {
+          if (onProgress) onProgress(0);
+          resolve(null);
+          return;
+        }
+        if (onProgress) onProgress(100);
+        const { data: { publicUrl } } = supabase.storage.from('client-logos').getPublicUrl(path);
+        resolve(publicUrl);
+      }
+    } catch (e) {
+      if (onProgress) onProgress(0);
+      resolve(null);
+    }
+  });
 };
 
-const LogoUploadButton = ({ logoUrl, onUpload, uploading }: { logoUrl?: string | null; onUpload: (file: File) => void; uploading: boolean }) => {
+const LogoUploadButton = ({
+  logoUrl,
+  onUpload,
+  uploading,
+  progress = 0
+}: {
+  logoUrl?: string | null;
+  onUpload: (file: File) => void;
+  uploading: boolean;
+  progress?: number;
+}) => {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <div className="flex items-center gap-3">
       <button
         type="button"
+        disabled={uploading}
         onClick={() => ref.current?.click()}
-        className="w-14 h-14 rounded-xl border-2 border-dashed border-border flex items-center justify-center overflow-hidden hover:border-primary/40 transition-colors flex-shrink-0"
+        className="w-14 h-14 rounded-xl border-2 border-dashed border-border flex flex-col items-center justify-center overflow-hidden hover:border-primary/40 transition-colors flex-shrink-0 relative disabled:opacity-90"
       >
         {uploading ? (
-          <Loader2 size={18} className="animate-spin text-primary" />
+          <div className="flex flex-col items-center justify-center gap-0.5">
+            <Loader2 size={16} className="animate-spin text-primary" />
+            <span className="text-[10px] font-bold text-primary">{progress}%</span>
+          </div>
         ) : logoUrl ? (
           <img src={logoUrl} alt="Logo" className="w-full h-full object-cover" />
         ) : (
@@ -51,7 +132,19 @@ const LogoUploadButton = ({ logoUrl, onUpload, uploading }: { logoUrl?: string |
         )}
       </button>
       <input ref={ref} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
-      <span className="text-xs text-muted-foreground">{logoUrl ? 'Clique para trocar' : 'Adicionar logo'}</span>
+      <div className="flex flex-col justify-center">
+        <span className="text-xs text-muted-foreground font-medium">
+          {uploading ? `Enviando logo (${progress}%)...` : logoUrl ? 'Clique para trocar' : 'Adicionar logo'}
+        </span>
+        {uploading && (
+          <div className="w-24 h-1 bg-secondary rounded-full mt-1.5 overflow-hidden">
+            <div
+              className="h-full bg-primary transition-all duration-150 rounded-full"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 };
@@ -67,6 +160,7 @@ const ProjectsPage = () => {
   const [newColor, setNewColor] = useState(COLORS[0]);
   const [newLogoUrl, setNewLogoUrl] = useState<string | null>(null);
   const [uploadingNew, setUploadingNew] = useState(false);
+  const [progressNew, setProgressNew] = useState(0);
   const [newPlatforms, setNewPlatforms] = useState<Platform[]>([]);
 
   // Edit state
@@ -76,6 +170,7 @@ const ProjectsPage = () => {
   const [editColor, setEditColor] = useState('');
   const [editLogoUrl, setEditLogoUrl] = useState<string | null>(null);
   const [uploadingEdit, setUploadingEdit] = useState(false);
+  const [progressEdit, setProgressEdit] = useState(0);
   const [editPlatforms, setEditPlatforms] = useState<Platform[]>([]);
 
   // Delete state
@@ -101,10 +196,12 @@ const ProjectsPage = () => {
 
   const handleNewLogoUpload = async (file: File) => {
     setUploadingNew(true);
+    setProgressNew(0);
     const tempId = crypto.randomUUID();
-    const url = await uploadLogo(tempId, file);
+    const url = await uploadLogo(tempId, file, (p) => setProgressNew(p));
     if (url) setNewLogoUrl(url);
     setUploadingNew(false);
+    setProgressNew(0);
   };
 
   const handleCreate = async () => {
@@ -144,9 +241,11 @@ const ProjectsPage = () => {
   const handleEditLogoUpload = async (file: File) => {
     if (!editingId) return;
     setUploadingEdit(true);
-    const url = await uploadLogo(editingId, file);
+    setProgressEdit(0);
+    const url = await uploadLogo(editingId, file, (p) => setProgressEdit(p));
     if (url) setEditLogoUrl(url);
     setUploadingEdit(false);
+    setProgressEdit(0);
   };
 
   const handleUpdate = async () => {
@@ -197,7 +296,7 @@ const ProjectsPage = () => {
 
         {showCreate && (
           <div className="bg-card border border-border rounded-xl p-5 mb-4 space-y-3">
-            <LogoUploadButton logoUrl={newLogoUrl} onUpload={handleNewLogoUpload} uploading={uploadingNew} />
+            <LogoUploadButton logoUrl={newLogoUrl} onUpload={handleNewLogoUpload} uploading={uploadingNew} progress={progressNew} />
             <input
               value={newName}
               onChange={e => setNewName(e.target.value)}
@@ -368,7 +467,7 @@ const ProjectsPage = () => {
 
                 {isEditing ? (
                   <div className="space-y-3" onClick={e => e.stopPropagation()}>
-                    <LogoUploadButton logoUrl={editLogoUrl} onUpload={handleEditLogoUpload} uploading={uploadingEdit} />
+                    <LogoUploadButton logoUrl={editLogoUrl} onUpload={handleEditLogoUpload} uploading={uploadingEdit} progress={progressEdit} />
                     <input
                       value={editName}
                       onChange={e => setEditName(e.target.value)}
