@@ -62,6 +62,7 @@ const ProjectsPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [showCreate, setShowCreate] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [newColor, setNewColor] = useState(COLORS[0]);
   const [newLogoUrl, setNewLogoUrl] = useState<string | null>(null);
@@ -70,6 +71,7 @@ const ProjectsPage = () => {
 
   // Edit state
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
   const [editName, setEditName] = useState('');
   const [editColor, setEditColor] = useState('');
   const [editLogoUrl, setEditLogoUrl] = useState<string | null>(null);
@@ -106,22 +108,28 @@ const ProjectsPage = () => {
   };
 
   const handleCreate = async () => {
-    if (!newName.trim() || !user) return;
-    const { error } = await supabase.from('projects').insert({
-      name: newName.trim(),
-      color: newColor,
-      owner_id: user.id,
-      logo_url: newLogoUrl,
-      platforms: newPlatforms.length > 0 ? newPlatforms : ['instagram'],
-    } as any);
-    if (error) {
-      toast({ title: 'Erro ao criar cliente', description: error.message, variant: 'destructive' });
-    } else {
-      setNewName('');
-      setNewLogoUrl(null);
-      setNewPlatforms([]);
-      setShowCreate(false);
-      await refetch();
+    if (!newName.trim() || !user || creating) return;
+    setCreating(true);
+    try {
+      const { error } = await supabase.from('projects').insert({
+        name: newName.trim(),
+        color: newColor,
+        owner_id: user.id,
+        logo_url: newLogoUrl,
+        platforms: newPlatforms.length > 0 ? newPlatforms : ['instagram'],
+      } as any);
+      if (error) {
+        toast({ title: 'Erro ao criar cliente', description: error.message, variant: 'destructive' });
+      } else {
+        toast({ title: 'Projeto criado com sucesso' });
+        setNewName('');
+        setNewLogoUrl(null);
+        setNewPlatforms([]);
+        setShowCreate(false);
+        await refetch();
+      }
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -142,18 +150,24 @@ const ProjectsPage = () => {
   };
 
   const handleUpdate = async () => {
-    if (!editingId || !editName.trim()) return;
-    const { error } = await supabase.from('projects').update({
-      name: editName.trim(),
-      color: editColor,
-      logo_url: editLogoUrl,
-      platforms: editPlatforms.length > 0 ? editPlatforms : ['instagram'],
-    } as any).eq('id', editingId);
-    if (error) {
-      toast({ title: 'Erro ao atualizar', description: error.message, variant: 'destructive' });
-    } else {
-      setEditingId(null);
-      await refetch();
+    if (!editingId || !editName.trim() || savingEdit) return;
+    setSavingEdit(true);
+    try {
+      const { error } = await supabase.from('projects').update({
+        name: editName.trim(),
+        color: editColor,
+        logo_url: editLogoUrl,
+        platforms: editPlatforms.length > 0 ? editPlatforms : ['instagram'],
+      } as any).eq('id', editingId);
+      if (error) {
+        toast({ title: 'Erro ao atualizar', description: error.message, variant: 'destructive' });
+      } else {
+        toast({ title: 'Projeto atualizado com sucesso' });
+        setEditingId(null);
+        await refetch();
+      }
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -224,8 +238,19 @@ const ProjectsPage = () => {
               <PlatformSelector selected={newPlatforms} onChange={setNewPlatforms} size={36} />
             </div>
             <div className="flex gap-2">
-              <Button size="sm" onClick={handleCreate}>Criar</Button>
-              <Button size="sm" variant="outline" onClick={() => { setShowCreate(false); setNewLogoUrl(null); }}>Cancelar</Button>
+              <Button size="sm" onClick={handleCreate} disabled={creating} className="gap-1.5">
+                {creating ? (
+                  <>
+                    <Loader2 size={14} className="animate-spin" />
+                    <span>Criando...</span>
+                  </>
+                ) : (
+                  'Criar'
+                )}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => { setShowCreate(false); setNewLogoUrl(null); }} disabled={creating}>
+                Cancelar
+              </Button>
             </div>
           </div>
         )}
@@ -383,10 +408,20 @@ const ProjectsPage = () => {
                       <PlatformSelector selected={editPlatforms} onChange={setEditPlatforms} size={32} />
                     </div>
                     <div className="flex gap-2">
-                      <Button size="sm" className="gap-1" onClick={handleUpdate}>
-                        <Check size={14} /> Salvar
+                      <Button size="sm" className="gap-1.5" onClick={handleUpdate} disabled={savingEdit}>
+                        {savingEdit ? (
+                          <>
+                            <Loader2 size={14} className="animate-spin" />
+                            <span>Salvando...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Check size={14} />
+                            <span>Salvar</span>
+                          </>
+                        )}
                       </Button>
-                      <Button size="sm" variant="outline" className="gap-1" onClick={() => setEditingId(null)}>
+                      <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditingId(null)} disabled={savingEdit}>
                         <X size={14} /> Cancelar
                       </Button>
                     </div>
