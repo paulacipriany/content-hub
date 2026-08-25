@@ -4,12 +4,23 @@ import TopBar from '@/components/layout/TopBar';
 import TaskListCard from '@/components/dashboard/TaskListCard';
 import { useClientFromUrl } from '@/hooks/useClientFromUrl';
 import { useApp } from '@/contexts/AppContext';
+import { useAuth } from '@/contexts/AuthContext';
 
 const TaskListDetailsPage = () => {
   const { id: projectId, listId } = useParams();
   const navigate = useNavigate();
   useClientFromUrl(); // ensures the client context is set based on the URL ID
   const { selectedProject } = useApp();
+  const { role } = useAuth();
+
+  if (role && role !== 'admin') {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
+        <h2 className="text-lg font-semibold text-foreground mb-2">Acesso restrito</h2>
+        <p className="text-sm text-muted-foreground mb-6">Esta seção é exclusiva para administradores.</p>
+      </div>
+    );
+  }
 
   if (!selectedProject || !listId || !projectId) return null;
 

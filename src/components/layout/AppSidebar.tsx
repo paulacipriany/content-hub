@@ -14,7 +14,7 @@ import UserProfileDialog from './UserProfileDialog';
 
 const globalNavItems = [
 { icon: Home, label: 'Home', path: '/' },
-{ icon: ListTodo, label: 'Tarefas Gerais', path: '/all-tasks', adminOrModerator: true },
+{ icon: ListTodo, label: 'Tarefas Gerais', path: '/all-tasks', adminOnly: true },
 { icon: CalendarDays, label: 'Meu Calendário', path: '/my-calendar', hideFromClient: true },
 { icon: FolderOpen, label: 'Projetos', path: '/clients' },
 { icon: Users, label: 'Usuários', path: '/users', adminOnly: true },
@@ -23,9 +23,9 @@ const globalNavItems = [
 
 const clientNavItems = [
 { icon: Home, label: 'Dashboard', path: '/dashboard' },
-{ icon: ListTodo, label: 'Tarefas', path: '/tasks' },
-{ icon: StickyNote, label: 'Anotações', path: '/notes' },
-{ icon: FileText, label: 'Roteiros', path: '/scripts', hideFromClient: true },
+{ icon: ListTodo, label: 'Tarefas', path: '/tasks', adminOnly: true },
+{ icon: StickyNote, label: 'Anotações', path: '/notes', adminOnly: true },
+{ icon: FileText, label: 'Roteiros', path: '/scripts', adminOnly: true },
 { icon: Lightbulb, label: 'Banco de Ideias', path: '/ideas', hideFromClient: true },
 { icon: Calendar, label: 'Calendário', path: '/calendar' },
 { icon: GitBranch, label: 'Workflow', path: '/workflow' },
@@ -217,6 +217,7 @@ const AppSidebar = () => {
           }
             {clientNavItems.
           filter((item) => {
+            if ((item as any).adminOnly && role !== 'admin') return false;
             if (isClient && (item as any).hideFromClient) return false;
             if (role === 'social_media' && (item as any).hideFromSocialMedia) return false;
             return true;

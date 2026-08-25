@@ -48,10 +48,11 @@ const permissions: { category: string; items: Permission[] }[] = [
     ],
   },
   {
-    category: 'Tarefas & Projetos',
+    category: 'Tarefas, Anotações & Roteiros',
     items: [
-      { label: 'Criar tarefas', description: 'Criar e atribuir novas tarefas', admin: true, moderator: true, social_media: true, client: false },
-      { label: 'Ver tarefas', description: 'Visualizar tarefas dos projetos', admin: true, moderator: true, social_media: true, client: false },
+      { label: 'Gerenciar tarefas', description: 'Criar, editar e visualizar tarefas dos projetos', admin: true, moderator: false, social_media: false, client: false },
+      { label: 'Anotações do projeto', description: 'Criar e editar anotações dos projetos', admin: true, moderator: false, social_media: false, client: false },
+      { label: 'Roteiros do projeto', description: 'Criar e editar documentos de roteiro', admin: true, moderator: false, social_media: false, client: false },
       { label: 'Gerenciar calendário', description: 'Criar e editar eventos no calendário', admin: true, moderator: true, social_media: true, client: false },
     ],
   },

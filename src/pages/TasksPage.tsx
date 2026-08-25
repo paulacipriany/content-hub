@@ -4,6 +4,7 @@ import TopBar from '@/components/layout/TopBar';
 import TaskListCard, { TaskListCardHandle } from '@/components/dashboard/TaskListCard';
 import { useClientFromUrl } from '@/hooks/useClientFromUrl';
 import { useApp } from '@/contexts/AppContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Filter, X, ChevronDown } from 'lucide-react';
@@ -54,6 +55,7 @@ const FilterChip = ({ label, onRemove }: { label: string; onRemove: () => void }
 const TasksPage = () => {
   useClientFromUrl();
   const { selectedProject, loading } = useApp();
+  const { role } = useAuth();
   const [filters, setFilters] = useState<TaskFilters>({ statuses: [], priorities: [], dateFilter: 'all' });
   const [tasksEmpty, setTasksEmpty] = useState(false);
 
@@ -64,6 +66,15 @@ const TasksPage = () => {
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
         <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
         <p className="text-sm text-muted-foreground animate-pulse">Carregando tarefas...</p>
+      </div>
+    );
+  }
+
+  if (role && role !== 'admin') {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
+        <h2 className="text-lg font-semibold text-foreground mb-2">Acesso restrito</h2>
+        <p className="text-sm text-muted-foreground mb-6">Esta seção é exclusiva para administradores.</p>
       </div>
     );
   }

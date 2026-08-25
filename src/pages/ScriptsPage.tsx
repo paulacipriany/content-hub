@@ -24,7 +24,7 @@ const ScriptsPage = () => {
   useClientFromUrl();
   const navigate = useNavigate();
   const { selectedProject } = useApp();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const [scripts, setScripts] = useState<Script[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -76,6 +76,15 @@ const ScriptsPage = () => {
       setScripts(prev => prev.filter(s => s.id !== id));
     }, 'este roteiro');
   };
+
+  if (role && role !== 'admin') {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
+        <h2 className="text-lg font-semibold text-foreground mb-2">Acesso restrito</h2>
+        <p className="text-sm text-muted-foreground mb-6">Esta seção é exclusiva para administradores.</p>
+      </div>
+    );
+  }
 
   if (!selectedProject) return null;
 

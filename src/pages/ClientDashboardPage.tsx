@@ -120,7 +120,7 @@ const ClientDashboardPage = () => {
 
   // Quick access sections
   const sections = [
-    { icon: ListTodo, label: 'Tarefas', path: '/tasks', desc: 'Gestão de tarefas' },
+    ...(role === 'admin' ? [{ icon: ListTodo, label: 'Tarefas', path: '/tasks', desc: 'Gestão de tarefas' }] : []),
     { icon: Calendar, label: 'Calendário', path: '/calendar', desc: 'Planejamento mensal' },
     { icon: GitBranch, label: 'Workflow', path: '/workflow', desc: 'Quadro kanban' },
     { icon: CheckCircle, label: 'Aprovações', path: '/approvals', desc: `${inApproval} pendentes` },
@@ -200,8 +200,8 @@ const ClientDashboardPage = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Task list */}
-          <TaskListCard projectId={selectedProject.id} hideDone />
+          {/* Task list - only for admin */}
+          {role === 'admin' && <TaskListCard projectId={selectedProject.id} hideDone />}
 
           {/* Status distribution */}
           <div className="bg-card border border-border rounded-xl p-5">

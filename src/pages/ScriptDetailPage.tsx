@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useApp } from '@/contexts/AppContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { useClientFromUrl } from '@/hooks/useClientFromUrl';
 import { supabase } from '@/integrations/supabase/client';
 import ScriptEditor from '@/components/scripts/ScriptEditor';
@@ -14,11 +15,21 @@ const ScriptDetailPage = () => {
   const { scriptId } = useParams<{ scriptId: string }>();
   const navigate = useNavigate();
   const { selectedProject } = useApp();
+  const { role } = useAuth();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'idle'>('saved');
   const saveTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  if (role && role !== 'admin') {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
+        <h2 className="text-lg font-semibold text-foreground mb-2">Acesso restrito</h2>
+        <p className="text-sm text-muted-foreground mb-6">Esta seção é exclusiva para administradores.</p>
+      </div>
+    );
+  }
 
   useEffect(() => {
     const load = async () => {
