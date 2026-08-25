@@ -19,6 +19,7 @@ import { useConfirmDelete } from '@/hooks/useConfirmDelete';
 interface UserRow {
   user_id: string;
   display_name: string | null;
+  email?: string | null;
   avatar_url: string | null;
   role: 'admin' | 'moderator' | 'social_media' | 'client';
   approved: boolean;
@@ -73,7 +74,7 @@ const SettingsTeamPage = () => {
   const fetchUsers = async () => {
     setLoading(true);
     const [profilesRes, rolesRes, membersRes] = await Promise.all([
-      supabase.from('profiles').select('user_id, display_name, avatar_url, approved, created_at'),
+      supabase.from('profiles').select('user_id, display_name, avatar_url, approved, created_at, email' as any),
       supabase.from('user_roles').select('user_id, role'),
       supabase.from('project_members').select('user_id, project_id'),
     ]);
@@ -84,9 +85,10 @@ const SettingsTeamPage = () => {
         if (!membersMap.has(m.user_id)) membersMap.set(m.user_id, []);
         membersMap.get(m.user_id)?.push(m.project_id);
       });
-      setUsers(profilesRes.data.map(p => ({
+      setUsers(profilesRes.data.map((p: any) => ({
         user_id: p.user_id,
         display_name: p.display_name,
+        email: p.email ?? null,
         avatar_url: p.avatar_url,
         role: (roleMap.get(p.user_id) as UserRow['role']) ?? 'social_media',
         approved: p.approved ?? false,
@@ -273,7 +275,15 @@ const SettingsTeamPage = () => {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 mt-0.5">
+                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                    {u.email && (
+                      <>
+                        <span className="text-xs text-muted-foreground truncate max-w-[220px]">
+                          {u.email}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground/40">•</span>
+                      </>
+                    )}
                     <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                       <Clock size={10} />
                       Desde {format(new Date(u.created_at), 'dd/MM/yyyy', { locale: ptBR })}

@@ -20,6 +20,7 @@ interface MemberWithProfile {
   user_id: string;
   created_at: string;
   display_name: string | null;
+  email: string | null;
   avatar_url: string | null;
   role: string | null;
   isOwner: boolean;
@@ -76,33 +77,37 @@ const ClientMembersPage = () => {
     const allUserIds = [...new Set([selectedProject.owner_id, ...memberUserIds])];
 
     const [{ data: profiles }, { data: roles }] = await Promise.all([
-      supabase.from('profiles').select('user_id, display_name, avatar_url').in('user_id', allUserIds),
+      supabase.from('profiles').select('user_id, display_name, avatar_url, email' as any).in('user_id', allUserIds),
       supabase.from('user_roles').select('user_id, role').in('user_id', allUserIds),
     ]);
 
-    const profileMap = new Map((profiles ?? []).map(p => [p.user_id, p]));
+    const profileMap = new Map((profiles ?? []).map(p => [p.user_id, p as any]));
     const roleMap = new Map((roles ?? []).map(r => [r.user_id, r.role]));
 
     const allMembers: MemberWithProfile[] = [];
 
+    const ownerProfile = profileMap.get(selectedProject.owner_id);
     allMembers.push({
       id: 'owner',
       user_id: selectedProject.owner_id,
       created_at: selectedProject.created_at,
-      display_name: profileMap.get(selectedProject.owner_id)?.display_name ?? null,
-      avatar_url: profileMap.get(selectedProject.owner_id)?.avatar_url ?? null,
+      display_name: ownerProfile?.display_name ?? null,
+      email: ownerProfile?.email ?? (selectedProject.owner_id === user?.id ? user?.email ?? null : null),
+      avatar_url: ownerProfile?.avatar_url ?? null,
       role: roleMap.get(selectedProject.owner_id) ?? null,
       isOwner: true,
     });
 
     (memberRows ?? []).forEach(m => {
       if (m.user_id !== selectedProject.owner_id) {
+        const prof = profileMap.get(m.user_id);
         allMembers.push({
           id: m.id,
           user_id: m.user_id,
           created_at: m.created_at,
-          display_name: profileMap.get(m.user_id)?.display_name ?? null,
-          avatar_url: profileMap.get(m.user_id)?.avatar_url ?? null,
+          display_name: prof?.display_name ?? null,
+          email: prof?.email ?? (m.user_id === user?.id ? user?.email ?? null : null),
+          avatar_url: prof?.avatar_url ?? null,
           role: roleMap.get(m.user_id) ?? null,
           isOwner: false,
         });
@@ -119,22 +124,22 @@ const ClientMembersPage = () => {
     if ((!searchName.trim() && !searchEmail.trim()) || !selectedProject || !user) return;
     setAdding(true);
 
-    let query = supabase.from('profiles').select('user_id, display_name');
+    let query = supabase.from('profiles').select('user_id, display_name, email' as any);
     if (searchName.trim()) {
       query = query.ilike('display_name', `%${searchName.trim()}%`);
     } else if (searchEmail.trim()) {
-      query = query.ilike('display_name', `%${searchEmail.trim()}%`);
+      query = query.or(`email.ilike.%${searchEmail.trim()}%,display_name.ilike.%${searchEmail.trim()}%`);
     }
 
     const { data: profileMatch } = await query.limit(1).single();
 
     if (!profileMatch) {
-      toast.error('Usuário não encontrado. Verifique o nome e tente novamente.');
+      toast.error('Usuário não encontrado. Verifique o nome/e-mail e tente novamente.');
       setAdding(false);
       return;
     }
 
-    const exists = members.find(m => m.user_id === profileMatch.user_id);
+    const exists = members.find(m => m.user_id === (profileMatch as any).user_id);
     if (exists) {
       toast.error('Este usuário já está vinculado a este cliente.');
       setAdding(false);
@@ -143,7 +148,7 @@ const ClientMembersPage = () => {
 
     const { error } = await supabase.from('project_members').insert({
       project_id: selectedProject.id,
-      user_id: profileMatch.user_id,
+      user_id: (profileMatch as any).user_id,
     } as any);
 
     if (error) {
@@ -172,7 +177,10 @@ const ClientMembersPage = () => {
     name ? name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) : '??';
 
   const filteredMembers = members.filter(m => {
-    const matchesSearch = !searchTerm || m.display_name?.toLowerCase().includes(searchTerm.toLowerCase());
+    const term = searchTerm.toLowerCase();
+    const matchesSearch = !searchTerm || 
+      m.display_name?.toLowerCase().includes(term) ||
+      m.email?.toLowerCase().includes(term);
     const matchesRole = filterRole === 'all' || m.role === filterRole;
     return matchesSearch && matchesRole;
   }).sort((a, b) => {
@@ -289,7 +297,15 @@ const ClientMembersPage = () => {
                           {roleLabels[role] ?? role}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 mt-0.5">
+                      <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                        {member.email && (
+                          <>
+                            <span className="text-xs text-muted-foreground truncate max-w-[260px]">
+                              {member.email}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground/40">•</span>
+                          </>
+                        )}
                         <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                           <Clock size={10} />
                           Desde {format(new Date(member.created_at), "dd/MM/yyyy", { locale: ptBR })}
