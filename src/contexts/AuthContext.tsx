@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { withTimeout } from '@/lib/utils';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { withTimeout, withRetry } from '@/lib/utils';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
