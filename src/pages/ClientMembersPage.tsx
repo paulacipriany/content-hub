@@ -77,11 +77,14 @@ const ClientMembersPage = () => {
     const allUserIds = [...new Set([selectedProject.owner_id, ...memberUserIds])];
 
     const [{ data: profiles }, { data: roles }] = await Promise.all([
-      supabase.from('profiles').select('user_id, display_name, avatar_url, email' as any).in('user_id', allUserIds),
+      supabase.from('profiles').select('*').in('user_id', allUserIds),
       supabase.from('user_roles').select('user_id, role').in('user_id', allUserIds),
     ]);
 
-    const profileMap = new Map((profiles ?? []).map(p => [p.user_id, p as any]));
+    const profileMap = new Map((profiles ?? []).map(p => [p.user_id, {
+      ...p,
+      email: 'email' in p && typeof p.email === 'string' ? p.email : null,
+    }]));
     const roleMap = new Map((roles ?? []).map(r => [r.user_id, r.role]));
 
     const allMembers: MemberWithProfile[] = [];
@@ -124,7 +127,7 @@ const ClientMembersPage = () => {
     if ((!searchName.trim() && !searchEmail.trim()) || !selectedProject || !user) return;
     setAdding(true);
 
-    let query = supabase.from('profiles').select('user_id, display_name, email' as any);
+    let query = supabase.from('profiles').select('*');
     if (searchName.trim()) {
       query = query.ilike('display_name', `%${searchName.trim()}%`);
     } else if (searchEmail.trim()) {
@@ -139,7 +142,7 @@ const ClientMembersPage = () => {
       return;
     }
 
-    const exists = members.find(m => m.user_id === (profileMatch as any).user_id);
+    const exists = members.find(m => m.user_id === profileMatch.user_id);
     if (exists) {
       toast.error('Este usuário já está vinculado a este cliente.');
       setAdding(false);
@@ -148,8 +151,8 @@ const ClientMembersPage = () => {
 
     const { error } = await supabase.from('project_members').insert({
       project_id: selectedProject.id,
-      user_id: (profileMatch as any).user_id,
-    } as any);
+      user_id: profileMatch.user_id,
+    });
 
     if (error) {
       toast.error('Erro ao adicionar: ' + error.message);
