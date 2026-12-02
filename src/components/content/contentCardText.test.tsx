@@ -56,3 +56,33 @@ describe('workflow card text', () => {
     expect(container.textContent).toContain('texto do briefing');
   });
 });
+
+describe('workflow card date', () => {
+  it('shows the year and the post time when the card asks for the full date', () => {
+    const { container } = render(
+      <ContentCard
+        content={content({ publish_date: '2026-12-07', publish_time: '14:00' })}
+        hideStatus
+        showFullDate
+      />
+    );
+    expect(container.textContent).toContain('07 de dez. de 2026 às 14:00');
+  });
+
+  it('shows only the date with year when no time is registered', () => {
+    const { container } = render(
+      <ContentCard content={content({ publish_date: '2026-12-07' })} hideStatus showFullDate />
+    );
+    expect(container.textContent).toContain('07 de dez. de 2026');
+    expect(container.textContent).not.toContain('às');
+  });
+
+  it('keeps the short date without time on screens that do not ask for the full date', () => {
+    const { container } = render(
+      <ContentCard content={content({ publish_date: '2026-12-07', publish_time: '14:00' })} />
+    );
+    expect(container.textContent).toContain('07 de dez.');
+    expect(container.textContent).not.toContain('2026');
+    expect(container.textContent).not.toContain('às');
+  });
+});

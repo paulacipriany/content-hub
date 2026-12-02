@@ -15,12 +15,13 @@ interface ContentCardProps {
   hideStatus?: boolean;
   showMediaPreview?: boolean;
   showCopyText?: boolean;
+  showFullDate?: boolean;
   readOnly?: boolean;
   onClick?: () => void;
   dragHandleProps?: any;
 }
 
-const ContentCard = ({ content, compact, hideStatus, showMediaPreview, showCopyText, readOnly, onClick, dragHandleProps }: ContentCardProps) => {
+const ContentCard = ({ content, compact, hideStatus, showMediaPreview, showCopyText, showFullDate, readOnly, onClick, dragHandleProps }: ContentCardProps) => {
   const { setSelectedContent, deleteContent } = useApp();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -34,6 +35,16 @@ const ContentCard = ({ content, compact, hideStatus, showMediaPreview, showCopyT
   const cardText = showCopyText
     ? (content.copy_text?.trim() || (fallbackCopyText as string)?.trim() || '')
     : (content.description ? stripHtml(content.description) : '');
+  const publishTime = (content.publish_time || '').trim();
+  const timeLabel = publishTime ? publishTime.split(':').slice(0, 2).join(':') : '';
+  const publishDateLabel = content.publish_date
+    ? new Date(`${content.publish_date}T12:00:00`).toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: 'short',
+        ...(showFullDate ? { year: 'numeric' } : {}),
+      })
+    : '';
+  const dateLabel = showFullDate && timeLabel ? `${publishDateLabel} às ${timeLabel}` : publishDateLabel;
   const initials = assigneeName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
   const handleEdit = (e: React.MouseEvent) => {
@@ -137,20 +148,18 @@ const ContentCard = ({ content, compact, hideStatus, showMediaPreview, showCopyT
         {cardText && (
           <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{cardText}</p>
         )}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 min-w-0">
             <div
               className="w-5 h-5 rounded-full flex items-center justify-center"
               style={{ backgroundColor: 'var(--client-100, hsl(var(--primary) / 0.1))' }}
             >
               <span className="text-[10px] font-medium" style={{ color: 'var(--client-600, hsl(var(--primary)))' }}>{initials}</span>
             </div>
-            <span className="text-xs text-muted-foreground">{assigneeName.split(' ')[0]}</span>
+            <span className="text-xs text-muted-foreground truncate">{assigneeName.split(' ')[0]}</span>
           </div>
-          {content.publish_date && (
-            <span className="text-xs text-muted-foreground">
-              {new Date(content.publish_date).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
-            </span>
+          {dateLabel && (
+            <span className="text-xs text-muted-foreground whitespace-nowrap">{dateLabel}</span>
           )}
         </div>
       </button>
