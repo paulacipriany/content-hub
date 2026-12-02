@@ -14,6 +14,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
 import StatusLegend from '@/components/calendar/StatusLegend';
+import ContentThumb from '@/components/calendar/ContentThumb';
+import { workflowPreviewImage } from '@/lib/workflowPreview';
 import { workflowColor, workflowColorKey } from '@/data/workflowColors';
 
 const DAYS_SHORT = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
@@ -106,6 +108,7 @@ const MyCalendarPage = () => {
     const project = projectMap[content.project_id];
     const contentTypeLabel = CONTENT_TYPE_LABELS[content.content_type as ContentType] || content.content_type;
     const handle = project?.name ? project.name.toLowerCase().replace(/\s+/g, '.').slice(0, 15) : '';
+    const preview = workflowPreviewImage(content);
 
     return (
       <div
@@ -122,7 +125,7 @@ const MyCalendarPage = () => {
           <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
           <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-medium uppercase shrink-0" style={{ backgroundColor: '#ff88db', color: '#000000', borderRadius: '5px' }}>{contentTypeLabel}</span>
           <span className="shrink-0">{platformIcon([firstPlatform] as any, 14)}</span>
-          {handle && (
+          {handle && !preview && (
             <span className="text-[11px] text-muted-foreground truncate">
               {project && (
                 <span className="inline-block w-2 h-2 rounded-full mr-1 align-middle" style={{ backgroundColor: project.color }} />
@@ -131,6 +134,19 @@ const MyCalendarPage = () => {
             </span>
           )}
         </div>
+        {preview && (
+          <div className="mt-1 flex items-center gap-1.5 min-w-0">
+            <ContentThumb content={content} className="h-6 w-6 shrink-0 rounded-[3px] object-cover" />
+            {handle && (
+              <span className="text-[11px] text-muted-foreground truncate min-w-0">
+                {project && (
+                  <span className="inline-block w-2 h-2 rounded-full mr-1 align-middle" style={{ backgroundColor: project.color }} />
+                )}
+                {handle}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     );
   };

@@ -29,6 +29,8 @@ import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import PostPreview from '@/components/content/PostPreview';
 import WeeklyContentCard from '@/components/calendar/WeeklyContentCard';
 import StatusLegend from '@/components/calendar/StatusLegend';
+import ContentThumb from '@/components/calendar/ContentThumb';
+import { workflowPreviewImage } from '@/lib/workflowPreview';
 import { workflowColor, workflowColorKey } from '@/data/workflowColors';
 import { getCommemorativeDatesForDay, COMMEMORATIVE_DATES } from '@/data/commemorativeDates';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -66,6 +68,7 @@ const DraggableContent = ({ content, onClick, disabled, platformProfiles }: { co
   // Get platform handle from profiles or derive from project name
   const handle = platformProfiles?.get(firstPlatform) || 
     (content.project?.name ? content.project.name.toLowerCase().replace(/\s+/g, '.').slice(0, 15) : '');
+  const preview = workflowPreviewImage(content);
 
   return (
     <div
@@ -88,10 +91,18 @@ const DraggableContent = ({ content, onClick, disabled, platformProfiles }: { co
         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
         <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-medium uppercase shrink-0" style={{ backgroundColor: '#ff88db', color: '#000000', borderRadius: '5px' }}>{contentTypeLabel}</span>
         <span className="shrink-0">{platformIcon([firstPlatform] as any, 14)}</span>
-        {handle && (
+        {handle && !preview && (
           <span className="text-[11px] text-muted-foreground truncate">@{handle}</span>
         )}
       </div>
+      {preview && (
+        <div className="mt-1 flex items-center gap-1.5 min-w-0">
+          <ContentThumb content={content} className="h-6 w-6 shrink-0 rounded-[3px] object-cover" />
+          {handle && (
+            <span className="text-[11px] text-muted-foreground truncate min-w-0">@{handle}</span>
+          )}
+        </div>
+      )}
     </div>
   );
 };

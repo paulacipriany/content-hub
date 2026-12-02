@@ -3,6 +3,7 @@ import { platformIcon } from '@/components/content/PlatformIcons';
 import { cn } from '@/lib/utils';
 import { useDraggable } from '@dnd-kit/core';
 import { workflowColor, workflowColorKey } from '@/data/workflowColors';
+import { workflowPreviewImage } from '@/lib/workflowPreview';
 
 interface Props {
   content: ContentWithRelations;
@@ -27,12 +28,7 @@ const WeeklyContentCard = ({ content, onClick, disabled, hideProjectName }: Prop
   const projectName = content.project?.name ?? '';
   const projectLogo = content.project?.logo_url;
 
-  const mediaUrls = content.media_urls && content.media_urls.length > 0 ? content.media_urls : content.media_url ? [content.media_url] : [];
-  const thumbnailUrl = (content as any).thumbnail_url;
-  const firstMedia = mediaUrls[0] ?? '';
-  const isVideo = /\.(mp4|webm|mov)$/i.test(firstMedia);
-  const previewSrc = isVideo ? thumbnailUrl : firstMedia;
-  const hasMedia = previewSrc || (mediaUrls.length > 0 && !isVideo);
+  const previewSrc = workflowPreviewImage(content);
   const copyText = content.copy_text;
   const hasCopy = copyText && copyText.trim().length > 0;
 
@@ -68,18 +64,15 @@ const WeeklyContentCard = ({ content, onClick, disabled, hideProjectName }: Prop
       </div>
 
       {/* Media thumbnails or copy text */}
-      {hasMedia ? (
+      {previewSrc ? (
         <div className="relative px-2 pb-1.5">
           <div className="relative rounded-lg overflow-hidden">
-            {isVideo && !previewSrc ? (
-              <video src={firstMedia} className="w-full aspect-square object-cover rounded-lg" muted />
-            ) : (
-              <img
-                src={previewSrc || firstMedia}
-                alt=""
-                className="w-full aspect-square object-cover rounded-lg"
-              />
-            )}
+            <img
+              src={previewSrc}
+              alt=""
+              loading="lazy"
+              className="w-full aspect-square object-cover rounded-lg"
+            />
             {content.publish_time && (
               <span className="absolute bottom-1.5 left-1.5 bg-card/90 backdrop-blur-sm text-[10px] font-medium text-foreground px-1.5 py-0.5 rounded">
                 {content.publish_time.slice(0, 5)}
