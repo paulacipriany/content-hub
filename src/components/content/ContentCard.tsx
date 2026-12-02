@@ -131,11 +131,11 @@ const ContentCard = ({ content, compact, hideStatus, showMediaPreview, showCopyT
           )}
         </div>
         {previewImage && failedPreview !== previewImage && (
-          <div className="mb-3 aspect-[3/4] w-full overflow-hidden rounded-md bg-muted">
+          <div className="mb-3 aspect-[3/4] w-full overflow-hidden rounded-md">
             <img
               src={previewImage}
               alt={`Prévia de ${content.title}`}
-              className="h-full w-full object-contain"
+              className="h-full w-full object-cover"
               loading="lazy"
               draggable={false}
               onError={() => setFailedPreview(previewImage)}
