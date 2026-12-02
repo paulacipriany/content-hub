@@ -1,0 +1,8 @@
+# Security fixes
+
+- [x] Enable leaked-password protection.
+- [x] Scope only the selected database policies to project access.
+- [x] Bind only the selected storage write policies to upload owners.
+- [x] Validate selected policies with 30 database regression assertions, authenticated uploads and six navigation tests; update selected findings.
+
+Validation boundary: cross-user runtime impersonation is unavailable in the managed database session. Policy conditions and scanner results passed, and authenticated storage operations passed. Appearance page rendering remained in loading state during browser verification; no unrelated changes were made.

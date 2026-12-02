@@ -32,7 +32,9 @@ const uploadLogo = (
   return new Promise(async (resolve) => {
     try {
       const ext = file.name.split('.').pop();
-      const path = `${projectId}.${ext}`;
+      // A new object lets authorized editors replace the logo without
+      // overwriting an upload owned by another user.
+      const path = `${projectId}/${crypto.randomUUID()}.${ext}`;
       const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
       const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
       const { data: { session } } = await supabase.auth.getSession();
