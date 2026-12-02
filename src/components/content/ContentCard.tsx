@@ -3,6 +3,7 @@ import { ContentWithRelations, STATUS_LABELS, STATUS_COLORS, CONTENT_TYPE_LABELS
 import { useApp } from '@/contexts/AppContext';
 import { cn } from '@/lib/utils';
 import { workflowPreviewImage } from '@/lib/workflowPreview';
+import { stripHtml } from './previews/previewUtils';
 import { platformIcon } from './PlatformIcons';
 import { Pencil, Trash2, GripVertical } from 'lucide-react';
 import EditContentDialog from './EditContentDialog';
@@ -13,18 +14,26 @@ interface ContentCardProps {
   compact?: boolean;
   hideStatus?: boolean;
   showMediaPreview?: boolean;
+  showCopyText?: boolean;
   readOnly?: boolean;
   onClick?: () => void;
   dragHandleProps?: any;
 }
 
-const ContentCard = ({ content, compact, hideStatus, showMediaPreview, readOnly, onClick, dragHandleProps }: ContentCardProps) => {
+const ContentCard = ({ content, compact, hideStatus, showMediaPreview, showCopyText, readOnly, onClick, dragHandleProps }: ContentCardProps) => {
   const { setSelectedContent, deleteContent } = useApp();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [failedPreview, setFailedPreview] = useState<string | null>(null);
   const previewImage = showMediaPreview ? workflowPreviewImage(content) : null;
   const assigneeName = content.assignee_profile?.display_name ?? 'Sem responsável';
+  const copyTexts = (content as any).copy_texts;
+  const fallbackCopyText = copyTexts && typeof copyTexts === 'object'
+    ? Object.values(copyTexts).find(value => typeof value === 'string' && value.trim().length > 0)
+    : undefined;
+  const cardText = showCopyText
+    ? (content.copy_text?.trim() || (fallbackCopyText as string)?.trim() || '')
+    : (content.description ? stripHtml(content.description) : '');
   const initials = assigneeName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
   const handleEdit = (e: React.MouseEvent) => {
@@ -125,7 +134,9 @@ const ContentCard = ({ content, compact, hideStatus, showMediaPreview, readOnly,
           </div>
         )}
         <h3 className="text-sm font-medium text-foreground mb-1.5 transition-colors" style={{ '--hover-color': 'var(--client-500)' } as React.CSSProperties}>{content.title}</h3>
-        <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{content.description?.replace(/<[^>]*>/g, '')}</p>
+        {cardText && (
+          <p className="text-xs text-muted-foreground line-clamp-2 mb-2">{cardText}</p>
+        )}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <div

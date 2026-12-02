@@ -65,6 +65,7 @@ const SortableCard = ({ content, onPreviewClick }: { content: ContentWithRelatio
         content={content}
         hideStatus
         showMediaPreview
+        showCopyText
         readOnly={isPreviewOnly}
         onClick={isPreviewOnly && onPreviewClick ? () => onPreviewClick(content) : undefined}
         dragHandleProps={{ ...listeners, ...attributes }}
@@ -128,7 +129,7 @@ const DroppableColumn = ({
                 isClient
                   ? (
                     <div key={item.id}>
-                      <ContentCard content={item} hideStatus showMediaPreview readOnly onClick={() => onPreviewClick(item)} />
+                      <ContentCard content={item} hideStatus showMediaPreview showCopyText readOnly onClick={() => onPreviewClick(item)} />
                     </div>
                   )
                   : <SortableCard key={item.id} content={item} onPreviewClick={onPreviewClick} />
@@ -339,7 +340,7 @@ const WorkflowPage = () => {
           <DragOverlay>
             {activeContent ? (
               <div className="opacity-90 rotate-2 scale-105 shadow-xl">
-                <ContentCard content={activeContent} hideStatus showMediaPreview />
+                <ContentCard content={activeContent} hideStatus showMediaPreview showCopyText />
               </div>
             ) : null}
           </DragOverlay>
