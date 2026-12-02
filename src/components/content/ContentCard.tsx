@@ -38,11 +38,9 @@ const ContentCard = ({ content, compact, hideStatus, showMediaPreview, showCopyT
   const publishTime = (content.publish_time || '').trim();
   const timeLabel = publishTime ? publishTime.split(':').slice(0, 2).join(':') : '';
   const publishDateLabel = content.publish_date
-    ? new Date(`${content.publish_date}T12:00:00`).toLocaleDateString('pt-BR', {
-        day: '2-digit',
-        month: 'short',
-        ...(showFullDate ? { year: 'numeric' } : {}),
-      })
+    ? new Date(`${content.publish_date}T12:00:00`).toLocaleDateString('pt-BR', showFullDate
+        ? { day: '2-digit', month: '2-digit', year: 'numeric' }
+        : { day: '2-digit', month: 'short' })
     : '';
   const dateLabel = showFullDate && timeLabel ? `${publishDateLabel} às ${timeLabel}` : publishDateLabel;
   const initials = assigneeName.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);

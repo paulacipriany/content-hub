@@ -66,14 +66,14 @@ describe('workflow card date', () => {
         showFullDate
       />
     );
-    expect(container.textContent).toContain('07 de dez. de 2026 às 14:00');
+    expect(container.textContent).toContain('07/12/2026 às 14:00');
   });
 
   it('shows only the date with year when no time is registered', () => {
     const { container } = render(
       <ContentCard content={content({ publish_date: '2026-12-07' })} hideStatus showFullDate />
     );
-    expect(container.textContent).toContain('07 de dez. de 2026');
+    expect(container.textContent).toContain('07/12/2026');
     expect(container.textContent).not.toContain('às');
   });
 
