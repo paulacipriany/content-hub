@@ -118,6 +118,15 @@
     --status-published: 320 70% 55%;
     --status-rejected: 0 72% 45%;
 
+    /* Workflow status colors — soft, used by the calendar */
+    --wf-idea: 215 28% 70%;
+    --wf-production: 205 78% 62%;
+    --wf-review: 40 92% 62%;
+    --wf-approval-internal: 265 55% 70%;
+    --wf-approval-client: 330 68% 72%;
+    --wf-scheduled: 185 62% 52%;
+    --wf-published: 145 55% 52%;
+
     /* Platform brand colors */
     --platform-instagram: 330 70% 55%;
     --platform-facebook: 220 70% 50%;
@@ -187,6 +196,15 @@
     --status-programmed: 145 70% 52%;
     --status-published: 320 70% 65%;
     --status-rejected: 0 72% 55%;
+
+    /* Workflow status colors — soft, used by the calendar */
+    --wf-idea: 215 25% 62%;
+    --wf-production: 205 82% 62%;
+    --wf-review: 40 90% 60%;
+    --wf-approval-internal: 265 60% 68%;
+    --wf-approval-client: 330 72% 68%;
+    --wf-scheduled: 185 65% 52%;
+    --wf-published: 145 58% 50%;
 
     /* Platform brand colors */
     --platform-instagram: 330 70% 60%;

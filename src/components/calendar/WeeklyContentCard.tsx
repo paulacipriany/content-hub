@@ -2,18 +2,7 @@ import { ContentWithRelations, STATUS_LABELS, CONTENT_TYPE_LABELS, WorkflowStatu
 import { platformIcon } from '@/components/content/PlatformIcons';
 import { cn } from '@/lib/utils';
 import { useDraggable } from '@dnd-kit/core';
-
-const STATUS_DOT_COLOR: Record<string, string> = {
-  'published': 'bg-green-500',
-  'scheduled': 'bg-blue-500',
-  'programmed': 'bg-blue-500',
-  'approval-client': 'bg-amber-500',
-  'review': 'bg-yellow-500',
-  'production': 'bg-orange-500',
-  'idea': 'bg-gray-400',
-  'idea-bank': 'bg-gray-400',
-  'client-request': 'bg-purple-500',
-};
+import { workflowColor, workflowColorKey } from '@/data/workflowColors';
 
 interface Props {
   content: ContentWithRelations;
@@ -33,7 +22,7 @@ const WeeklyContentCard = ({ content, onClick, disabled, hideProjectName }: Prop
   const firstPlatform = platforms[0];
   const contentTypeLabel = CONTENT_TYPE_LABELS[content.content_type as ContentType] || content.content_type;
   const statusLabel = STATUS_LABELS[content.status as WorkflowStatus];
-  const dotColor = STATUS_DOT_COLOR[content.status] ?? 'bg-gray-400';
+  const dotColor = workflowColor(content.status);
 
   const projectName = content.project?.name ?? '';
   const projectLogo = content.project?.logo_url;
@@ -54,12 +43,17 @@ const WeeklyContentCard = ({ content, onClick, disabled, hideProjectName }: Prop
       {...attributes}
       onClick={onClick}
       className={cn(
-        "w-full bg-card rounded-xl border border-border/60 shadow-sm overflow-hidden",
+        "relative w-full bg-card rounded-xl border border-border/60 shadow-sm overflow-hidden",
         "hover:shadow-md transition-all",
         disabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing",
         isDragging && "opacity-30"
       )}
     >
+      <span
+        data-status={workflowColorKey(content.status)}
+        className="status-bar absolute left-0 top-0 bottom-0 w-1"
+        style={{ backgroundColor: dotColor }}
+      />
       {/* Header: platform icon + type + source name */}
       <div className="flex items-center gap-1.5 px-2.5 py-1.5">
         <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-medium uppercase shrink-0" style={{ backgroundColor: '#ff88db', color: '#000000', borderRadius: '5px' }}>

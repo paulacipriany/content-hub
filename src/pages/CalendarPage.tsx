@@ -28,6 +28,8 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 import PostPreview from '@/components/content/PostPreview';
 import WeeklyContentCard from '@/components/calendar/WeeklyContentCard';
+import StatusLegend from '@/components/calendar/StatusLegend';
+import { workflowColor, workflowColorKey } from '@/data/workflowColors';
 import { getCommemorativeDatesForDay, COMMEMORATIVE_DATES } from '@/data/commemorativeDates';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -49,17 +51,6 @@ interface CalTask {
   sort_order: number;
 }
 
-const STATUS_CSS_VAR: Record<string, string> = {
-  'idea': '--status-idea',
-  'idea-bank': '--status-idea',
-  'production': '--status-production',
-  'review': '--status-review',
-  'approval-client': '--status-approval-client',
-  'scheduled': '--status-scheduled',
-  'programmed': '--status-programmed',
-  'published': '--status-published',
-};
-
 // --- Expanded content card for calendar (like reference image) ---
 const DraggableContent = ({ content, onClick, disabled, platformProfiles }: { content: ContentWithRelations; onClick: () => void; disabled?: boolean; platformProfiles?: Map<string, string> }) => {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
@@ -69,7 +60,7 @@ const DraggableContent = ({ content, onClick, disabled, platformProfiles }: { co
   });
   const platforms: string[] = Array.isArray(content.platform) ? content.platform : [content.platform];
   const firstPlatform = platforms[0];
-  const dotColor = `hsl(var(${STATUS_CSS_VAR[content.status] ?? '--status-idea'}))`;
+  const dotColor = workflowColor(content.status);
   const contentTypeLabel = CONTENT_TYPE_LABELS[content.content_type as ContentType] || content.content_type;
   
   // Get platform handle from profiles or derive from project name
@@ -81,13 +72,18 @@ const DraggableContent = ({ content, onClick, disabled, platformProfiles }: { co
       ref={setNodeRef} {...listeners} {...attributes}
       onClick={onClick}
       className={cn(
-        "w-full text-left py-[3px] px-1.5 rounded-sm",
+        "relative w-full text-left py-[3px] pl-2.5 pr-1.5 rounded-sm",
         "hover:bg-muted/60 transition-all overflow-hidden min-w-0",
         disabled ? "cursor-pointer" : "cursor-grab active:cursor-grabbing",
         isDragging && "opacity-30"
       )}
       title={content.title}
     >
+      <span
+        data-status={workflowColorKey(content.status)}
+        className="status-bar absolute left-0 top-0 bottom-0 w-[3px]"
+        style={{ backgroundColor: dotColor }}
+      />
       <div className="flex items-center gap-1.5 min-w-0">
         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
         <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-medium uppercase shrink-0" style={{ backgroundColor: '#ff88db', color: '#000000', borderRadius: '5px' }}>{contentTypeLabel}</span>
@@ -902,6 +898,8 @@ const CalendarPage = () => {
               </button>
               <h2 className="text-[22px] font-normal text-foreground capitalize ml-2">{headerLabel}</h2>
             </div>
+
+            <StatusLegend />
           </div>
 
           {/* Calendar grid */}

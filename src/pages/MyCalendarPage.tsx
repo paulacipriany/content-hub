@@ -13,19 +13,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
+import StatusLegend from '@/components/calendar/StatusLegend';
+import { workflowColor, workflowColorKey } from '@/data/workflowColors';
 
 const DAYS_SHORT = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
-
-const STATUS_CSS_VAR: Record<string, string> = {
-  'idea': '--status-idea',
-  'idea-bank': '--status-idea',
-  'production': '--status-production',
-  'review': '--status-review',
-  'approval-client': '--status-approval-client',
-  'scheduled': '--status-scheduled',
-  'programmed': '--status-programmed',
-  'published': '--status-published',
-};
 
 const MyCalendarPage = () => {
   const { contents, projects } = useApp();
@@ -111,7 +102,7 @@ const MyCalendarPage = () => {
   const ContentCard = ({ content }: { content: ContentWithRelations }) => {
     const platforms: string[] = Array.isArray(content.platform) ? content.platform : [content.platform];
     const firstPlatform = platforms[0];
-    const dotColor = `hsl(var(${STATUS_CSS_VAR[content.status] ?? '--status-idea'}))`;
+    const dotColor = workflowColor(content.status);
     const project = projectMap[content.project_id];
     const contentTypeLabel = CONTENT_TYPE_LABELS[content.content_type as ContentType] || content.content_type;
     const handle = project?.name ? project.name.toLowerCase().replace(/\s+/g, '.').slice(0, 15) : '';
@@ -119,9 +110,14 @@ const MyCalendarPage = () => {
     return (
       <div
         onClick={() => setPreviewContent(content)}
-        className="w-full text-left py-[3px] px-1.5 rounded-sm hover:bg-muted/60 transition-all cursor-pointer overflow-hidden min-w-0"
+        className="relative w-full text-left py-[3px] pl-2.5 pr-1.5 rounded-sm hover:bg-muted/60 transition-all cursor-pointer overflow-hidden min-w-0"
         title={`${content.title} — ${project?.name ?? ''}`}
       >
+        <span
+          data-status={workflowColorKey(content.status)}
+          className="status-bar absolute left-0 top-0 bottom-0 w-[3px]"
+          style={{ backgroundColor: dotColor }}
+        />
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: dotColor }} />
           <span className="inline-flex items-center px-2 py-0.5 text-[10px] font-medium uppercase shrink-0" style={{ backgroundColor: '#ff88db', color: '#000000', borderRadius: '5px' }}>{contentTypeLabel}</span>
@@ -341,6 +337,7 @@ const MyCalendarPage = () => {
       </div>
 
       {/* Legend */}
+      <StatusLegend className="border-t-0 px-6" />
       {activeProjects.length > 0 && (
         <div className="flex items-center gap-3 px-6 py-2 border-b border-border/40 bg-muted/20 flex-shrink-0 flex-wrap">
           <span className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Clientes:</span>
