@@ -79,6 +79,10 @@ const AppSidebar = () => {
   }, [selectedProject?.id]);
 
   // Count posts pending approval for selected project
+  const requestCount = selectedProject ?
+  contents.filter((c) => c.project_id === selectedProject.id && c.status === 'client-request').length :
+  0;
+
   const approvalCount = selectedProject ?
   contents.filter((c) => c.project_id === selectedProject.id && c.status === 'approval-client').length :
   0;
@@ -272,7 +276,7 @@ const AppSidebar = () => {
                 key={item.path}
                 onClick={() => navigate(fullPath)}
                 className={cn(
-                  "flex items-center gap-3 w-full px-3 py-2 rounded-md text-sm text-left transition-colors",
+                  "relative flex items-center gap-3 w-full px-3 py-2 rounded-md text-sm text-left transition-colors",
                   isActive ?
                   "bg-sidebar-hover text-sidebar-fg-active" :
                   "text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-fg-active"
@@ -281,6 +285,14 @@ const AppSidebar = () => {
                 
                   <item.icon size={18} className="flex-shrink-0" />
                   {!sidebarCollapsed && <span className="flex-1 text-left">{item.label}</span>}
+                  {item.path === '/workflow' && requestCount > 0 && (
+                    <span
+                      className={cn("sidebar-notification min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0", sidebarCollapsed && "absolute right-0 top-0")}
+                      aria-label={`${requestCount} solicitações do cliente`}
+                    >
+                      {requestCount}
+                    </span>
+                  )}
                   {item.path === '/post-reports' && postReportsCount > 0 &&
                 <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0" style={{ backgroundColor: '#d7ff73', color: '#000000' }}>
                       {postReportsCount}

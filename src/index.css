@@ -80,6 +80,8 @@
 
     --primary: 220 100% 50%;
     --primary-foreground: 0 0% 100%;
+    --sidebar-notification: 77 100% 73%;
+    --sidebar-notification-foreground: 0 0% 0%;
 
     --secondary: 220 15% 95%;
     --secondary-foreground: 0 0% 8%;
@@ -296,6 +298,10 @@
   border-radius: 5px;
   border: 2px solid transparent;
   transition: all 0.2s ease;
+}
+.sidebar-notification {
+  background-color: hsl(var(--sidebar-notification));
+  color: hsl(var(--sidebar-notification-foreground));
 }
 .btn-action-primary:hover {
   background-color: #d7ff73 !important;
