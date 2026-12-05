@@ -25,6 +25,21 @@ const content = (overrides: Partial<ContentWithRelations> = {}) =>
   }) as ContentWithRelations;
 
 describe('workflow card text', () => {
+  it('shows the first registered briefing image for production when media preview is enabled', () => {
+    const { container } = render(<ContentCard content={content({ briefing_images: ['first.jpg', 'second.jpg'] })} hideStatus showMediaPreview />);
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('first.jpg');
+  });
+
+  it('does not show briefing images outside production', () => {
+    const { container } = render(<ContentCard content={content({ status: 'review', briefing_images: ['briefing.jpg'] })} hideStatus showMediaPreview />);
+    expect(container.querySelector('img')).toBeNull();
+  });
+
+  it('keeps production media opt-in on other screens', () => {
+    const { container } = render(<ContentCard content={content({ briefing_images: ['briefing.jpg'] })} />);
+    expect(container.querySelector('img')).toBeNull();
+  });
+
   it('shows the copy text instead of the briefing when the card asks for copy', () => {
     const { container } = render(
       <ContentCard content={content({ copy_text: 'texto de copy' })} hideStatus showCopyText />

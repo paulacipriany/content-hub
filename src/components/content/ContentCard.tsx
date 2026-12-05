@@ -26,7 +26,7 @@ const ContentCard = ({ content, compact, hideStatus, showMediaPreview, showCopyT
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [failedPreview, setFailedPreview] = useState<string | null>(null);
-  const previewImage = showMediaPreview ? workflowPreviewImage(content) : null;
+  const previewImage = showMediaPreview ? workflowPreviewImage(content, content.status === 'production') : null;
   const assigneeName = content.assignee_profile?.display_name ?? 'Sem responsável';
   const copyTexts = (content as any).copy_texts;
   const fallbackCopyText = copyTexts && typeof copyTexts === 'object'

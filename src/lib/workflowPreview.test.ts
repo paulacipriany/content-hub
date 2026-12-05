@@ -25,4 +25,16 @@ describe('workflow preview image', () => {
   it('shows no image when no media is registered', () => {
     expect(workflowPreviewImage(base)).toBeNull();
   });
+  it('uses the first briefing image when production opts in and final media is absent', () => {
+    expect(workflowPreviewImage({ ...base, briefing_images: ['first.jpg', 'second.jpg'] }, true)).toBe('first.jpg');
+  });
+  it('prioritizes final media over briefing images', () => {
+    expect(workflowPreviewImage({ ...base, media_urls: ['final.jpg'], briefing_images: ['briefing.jpg'] }, true)).toBe('final.jpg');
+  });
+  it('keeps briefing images out of other previews by default', () => {
+    expect(workflowPreviewImage({ ...base, briefing_images: ['briefing.jpg'] })).toBeNull();
+  });
+  it('keeps videos without a cover from using briefing images', () => {
+    expect(workflowPreviewImage({ ...base, content_type: 'video', briefing_images: ['briefing.jpg'] }, true)).toBeNull();
+  });
 });
