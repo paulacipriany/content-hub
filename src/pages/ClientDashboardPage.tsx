@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import TopBar from '@/components/layout/TopBar';
+import CreateContentDialog from '@/components/content/CreateContentDialog';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import TaskListCard from '@/components/dashboard/TaskListCard';
 import { useApp } from '@/contexts/AppContext';
 import { useClientFromUrl } from '@/hooks/useClientFromUrl';
@@ -133,8 +135,21 @@ const ClientDashboardPage = () => {
 
   return (
     <>
-      <TopBar title="Dashboard" subtitle={selectedProject.name} />
+      <TopBar
+        title="Dashboard"
+        subtitle={selectedProject.name}
+        actions={isClient ? <CreateContentDialog key={selectedProject.id} defaultProjectId={selectedProject.id} /> : undefined}
+      />
       <div className="p-6 space-y-6">
+        <div className="flex items-center gap-3 min-w-0">
+          <Avatar className="h-12 w-12 rounded-md">
+            <AvatarImage src={selectedProject.logo_url ?? undefined} alt={`Logo de ${selectedProject.name}`} className="object-contain" />
+            <AvatarFallback className="rounded-md text-primary bg-primary/10 font-semibold">
+              {selectedProject.name.split(' ').filter(Boolean).map(word => word[0]).join('').slice(0, 2).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <h2 className="min-w-0 text-xl font-semibold text-foreground break-words">{selectedProject.name}</h2>
+        </div>
         {/* Alert banners */}
         {banners.length > 0 && (
           <div className="space-y-2">

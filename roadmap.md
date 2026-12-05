@@ -6,3 +6,8 @@
 - [x] Validate selected policies with 30 database regression assertions, authenticated uploads and six navigation tests; update selected findings.
 
 Validation boundary: cross-user runtime impersonation is unavailable in the managed database session. Policy conditions and scanner results passed, and authenticated storage operations passed. Appearance page rendering remained in loading state during browser verification; no unrelated changes were made.
+
+# Dashboard shortcuts and branding
+
+- [x] Add and verify a client-only content request shortcut on the project dashboard.
+- [x] Show the client logo and name at the top of the project dashboard.
