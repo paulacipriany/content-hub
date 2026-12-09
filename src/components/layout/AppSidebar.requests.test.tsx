@@ -38,7 +38,7 @@ describe('workflow request counter', () => {
   it('counts only client requests belonging to the selected project', () => {
     render(<MemoryRouter><AppSidebar /></MemoryRouter>);
     const counters = screen.getAllByLabelText('2 solicitações do cliente');
-    expect(counters).toHaveLength(2);
+    expect(counters).toHaveLength(1);
     expect(counters.every(c => c.textContent === '2')).toBe(true);
   });
 
@@ -46,7 +46,7 @@ describe('workflow request counter', () => {
     state.collapsed = true;
     render(<MemoryRouter><AppSidebar /></MemoryRouter>);
     const counters = screen.getAllByLabelText('2 solicitações do cliente');
-    expect(counters).toHaveLength(2);
+    expect(counters).toHaveLength(1);
     expect(counters.every(c => c.textContent === '2')).toBe(true);
   });
 
@@ -73,11 +73,44 @@ describe('solicitação menu item', () => {
     expect(screen.getByText('/clients/p1/requests')).toBeTruthy();
   });
 
-  it('shows the request count on both Workflow and Solicitação', () => {
+  it('shows the subtotal on Solicitação and the aggregate on Workflow', () => {
     renderSidebar();
-    const counters = screen.getAllByLabelText('2 solicitações do cliente');
-    expect(counters).toHaveLength(2);
-    expect(counters[0].closest('button')?.textContent).toContain('Workflow');
-    expect(counters[1].closest('button')?.textContent).toContain('Solicitação');
+    expect(screen.getByLabelText('3 notificações do workflow').textContent).toBe('3');
+    expect(screen.getByLabelText('2 solicitações do cliente').closest('button')?.textContent).toContain('Solicitação');
+  });
+});
+
+describe('workflow notification total', () => {
+  const original = state.contents;
+  beforeEach(() => { state.collapsed = false; state.contents = original; });
+
+  it('sums requests, review, approvals and scheduling for the selected project only', () => {
+    state.contents = [
+      ...original,
+      { id: '5', project_id: 'p1', status: 'approval-client' },
+      { id: '6', project_id: 'p1', status: 'scheduled' },
+      { id: '7', project_id: 'p1', status: 'production' },
+      { id: '8', project_id: 'p2', status: 'scheduled' },
+    ];
+    renderSidebar();
+    expect(screen.getByLabelText('5 notificações do workflow').textContent).toBe('5');
+  });
+
+  it('keeps the aggregate available when compact', () => {
+    state.collapsed = true;
+    renderSidebar();
+    expect(screen.getByLabelText('3 notificações do workflow').textContent).toBe('3');
+  });
+
+  it('shows other notifications even without requests', () => {
+    state.contents = original.filter(c => c.status !== 'client-request');
+    renderSidebar();
+    expect(screen.getByLabelText('1 notificações do workflow').textContent).toBe('1');
+  });
+
+  it('hides the aggregate when all submenu counts are zero', () => {
+    state.contents = [{ id: '9', project_id: 'p1', status: 'idea' }];
+    renderSidebar();
+    expect(screen.queryByLabelText(/notificações do workflow/)).toBeNull();
   });
 });

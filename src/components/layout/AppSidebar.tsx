@@ -98,6 +98,8 @@ const AppSidebar = () => {
   contents.filter((c) => c.project_id === selectedProject.id && c.status === 'scheduled').length :
   0;
 
+  const workflowCount = requestCount + reviewCount + approvalCount + schedulingCount;
+
   // Count published posts without analysis
   const [postReportsCount, setPostReportsCount] = useState(0);
   const publishedIds = selectedProject ?
@@ -294,12 +296,12 @@ const AppSidebar = () => {
                 
                   <item.icon size={18} className="flex-shrink-0" />
                   {!sidebarCollapsed && <span className="flex-1 text-left">{item.label}</span>}
-                  {item.path === '/workflow' && requestCount > 0 && (
+                  {item.path === '/workflow' && workflowCount > 0 && (
                     <span
                       className={cn("sidebar-notification min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0", sidebarCollapsed && "absolute right-0 top-0")}
-                      aria-label={`${requestCount} solicitações do cliente`}
+                      aria-label={`${workflowCount} notificações do workflow`}
                     >
-                      {requestCount}
+                      {workflowCount}
                     </span>
                   )}
                   {item.path === '/post-reports' && postReportsCount > 0 &&
