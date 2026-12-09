@@ -35,6 +35,7 @@ import ScriptDetailPage from "@/pages/ScriptDetailPage";
 import IdeasBankPage from "@/pages/IdeasBankPage";
 import PostReportsPage from "@/pages/PostReportsPage";
 import ReviewPage from "@/pages/ReviewPage";
+import RequestsPage from "@/pages/RequestsPage";
 import SchedulingPage from "@/pages/SchedulingPage";
 import ClientAppearancePage from "@/pages/ClientAppearancePage";
 import ClientPlatformsPage from "@/pages/ClientPlatformsPage";
@@ -81,6 +82,7 @@ const App = () => (
               <Route path="/clients/:id/dashboard" element={<ClientDashboardPage />} />
               <Route path="/clients/:id/calendar" element={<CalendarPage />} />
               <Route path="/clients/:id/workflow" element={<WorkflowPage />} />
+              <Route path="/clients/:id/requests" element={<RequestsPage />} />
               <Route path="/clients/:id/approvals" element={<ApprovalsPage />} />
               <Route path="/clients/:id/media" element={<MediaLibraryPage />} />
               <Route path="/clients/:id/reports" element={<ReportsPage />} />

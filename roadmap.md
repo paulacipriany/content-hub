@@ -11,3 +11,7 @@ Validation boundary: cross-user runtime impersonation is unavailable in the mana
 
 - [x] Add and verify a client-only content request shortcut on the project dashboard.
 - [x] Show the client logo and name at the top of the project dashboard.
+# Solicitação section
+
+- [x] Add a "Solicitação" link under Workflow in the project sidebar, opening a dedicated page listing client requests.
+- [x] Keep the request count visible on both Workflow and Solicitação.

@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useState, useCallback } from 'react';
-import { Home, FolderOpen, Calendar, GitBranch, CheckCircle, Image, BarChart3, Settings, ChevronLeft, ChevronRight, ChevronDown, Plus, LogOut, Users, Sun, Moon, ListTodo, Lightbulb, ClipboardList, Eye, CalendarClock, User, CalendarDays, StickyNote, FileText } from 'lucide-react';
+import { Home, FolderOpen, Calendar, GitBranch, CheckCircle, Image, BarChart3, Settings, ChevronLeft, ChevronRight, ChevronDown, Plus, LogOut, Users, Sun, Moon, ListTodo, Lightbulb, ClipboardList, Eye, CalendarClock, User, CalendarDays, StickyNote, FileText, Inbox } from 'lucide-react';
 import { useApp } from '@/contexts/AppContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
@@ -29,6 +29,7 @@ const clientNavItems = [
 { icon: Lightbulb, label: 'Banco de Ideias', path: '/ideas', hideFromClient: true },
 { icon: Calendar, label: 'Calendário', path: '/calendar' },
 { icon: GitBranch, label: 'Workflow', path: '/workflow' },
+{ icon: Inbox, label: 'Solicitação', path: '/requests', subItem: true },
 { icon: Eye, label: 'Revisão', path: '/review', subItem: true },
 { icon: CheckCircle, label: 'Aprovações', path: '/approvals', subItem: true },
 { icon: CalendarClock, label: 'Agendamento', path: '/scheduling', subItem: true },
@@ -252,6 +253,14 @@ const AppSidebar = () => {
                   
                     <item.icon size={15} className="flex-shrink-0" />
                     {!sidebarCollapsed && <span className="flex-1 text-left">{item.label}</span>}
+                    {item.path === '/requests' && requestCount > 0 && (
+                      <span
+                        className="sidebar-notification min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0"
+                        aria-label={`${requestCount} solicitações do cliente`}
+                      >
+                        {requestCount}
+                      </span>
+                    )}
                     {item.path === '/approvals' && approvalCount > 0 &&
                   <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0" style={{ backgroundColor: '#d7ff73', color: '#000000' }}>
                         {approvalCount}
