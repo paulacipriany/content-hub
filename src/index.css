@@ -80,8 +80,13 @@
 
     --primary: 220 100% 50%;
     --primary-foreground: 0 0% 100%;
-    --sidebar-notification: 77 100% 73%;
+    --sidebar-notification: 324 100% 77%;
     --sidebar-notification-foreground: 0 0% 0%;
+    --sidebar-notification-review: 43 100% 72%;
+    --sidebar-notification-approval: 77 100% 73%;
+    --sidebar-notification-scheduling: 176 72% 75%;
+    --sidebar-notification-reports: 262 88% 83%;
+    --sidebar-notification-users: 22 100% 79%;
 
     --secondary: 220 15% 95%;
     --secondary-foreground: 0 0% 8%;
@@ -302,6 +307,21 @@
 .sidebar-notification {
   background-color: hsl(var(--sidebar-notification));
   color: hsl(var(--sidebar-notification-foreground));
+}
+.sidebar-notification-review {
+  background-color: hsl(var(--sidebar-notification-review));
+}
+.sidebar-notification-approval {
+  background-color: hsl(var(--sidebar-notification-approval));
+}
+.sidebar-notification-scheduling {
+  background-color: hsl(var(--sidebar-notification-scheduling));
+}
+.sidebar-notification-reports {
+  background-color: hsl(var(--sidebar-notification-reports));
+}
+.sidebar-notification-users {
+  background-color: hsl(var(--sidebar-notification-users));
 }
 .btn-action-primary:hover {
   background-color: #d7ff73 !important;

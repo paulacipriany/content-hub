@@ -190,7 +190,7 @@ const AppSidebar = () => {
                     <item.icon size={18} className="flex-shrink-0" />
                     {!sidebarCollapsed && <span className="flex-1">{item.label}</span>}
                     {!sidebarCollapsed && item.path === '/users' && pendingUsersCount > 0 && (
-                      <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0" style={{ backgroundColor: '#d7ff73', color: '#000000' }}>
+                      <span className="sidebar-notification sidebar-notification-users min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0">
                         {pendingUsersCount}
                       </span>
                     )}
@@ -262,17 +262,17 @@ const AppSidebar = () => {
                       </span>
                     )}
                     {item.path === '/approvals' && approvalCount > 0 &&
-                  <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0" style={{ backgroundColor: '#d7ff73', color: '#000000' }}>
+                  <span aria-label={`${approvalCount} aprovações pendentes`} className="sidebar-notification sidebar-notification-approval min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0">
                         {approvalCount}
                       </span>
                   }
                     {item.path === '/review' && reviewCount > 0 &&
-                  <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0" style={{ backgroundColor: '#d7ff73', color: '#000000' }}>
+                  <span aria-label={`${reviewCount} revisões pendentes`} className="sidebar-notification sidebar-notification-review min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0">
                         {reviewCount}
                       </span>
                   }
                     {item.path === '/scheduling' && schedulingCount > 0 &&
-                  <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0" style={{ backgroundColor: '#d7ff73', color: '#000000' }}>
+                  <span aria-label={`${schedulingCount} agendamentos pendentes`} className="sidebar-notification sidebar-notification-scheduling min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0">
                         {schedulingCount}
                       </span>
                   }
@@ -303,7 +303,7 @@ const AppSidebar = () => {
                     </span>
                   )}
                   {item.path === '/post-reports' && postReportsCount > 0 &&
-                <span className="min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0" style={{ backgroundColor: '#d7ff73', color: '#000000' }}>
+                <span className="sidebar-notification sidebar-notification-reports min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0">
                       {postReportsCount}
                     </span>
                 }
