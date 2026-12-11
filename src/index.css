@@ -82,6 +82,9 @@
     --primary-foreground: 0 0% 100%;
     --sidebar-notification: 77 100% 73%;
     --sidebar-notification-foreground: 0 0% 0%;
+    --request-notification-background: 330 100% 97%;
+    --request-notification-border: 330 75% 85%;
+    --request-notification-foreground: 330 65% 35%;
 
     --secondary: 220 15% 95%;
     --secondary-foreground: 0 0% 8%;
@@ -152,6 +155,9 @@
   }
 
   .dark {
+    --request-notification-background: 330 35% 17%;
+    --request-notification-border: 330 45% 33%;
+    --request-notification-foreground: 330 85% 80%;
     --background: 220 15% 8%;
     --foreground: 220 5% 93%;
 
@@ -302,6 +308,15 @@
 .sidebar-notification {
   background-color: hsl(var(--sidebar-notification));
   color: hsl(var(--sidebar-notification-foreground));
+}
+.dashboard-request-notification,
+.dashboard-request-notification:hover {
+  background-color: hsl(var(--request-notification-background));
+  border-color: hsl(var(--request-notification-border));
+  color: hsl(var(--request-notification-foreground));
+}
+.dashboard-request-notification:hover {
+  border-color: hsl(var(--request-notification-foreground));
 }
 .btn-action-primary:hover {
   background-color: #d7ff73 !important;

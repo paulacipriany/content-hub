@@ -4,10 +4,21 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useApp } from '@/contexts/AppContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { STATUS_LABELS, WorkflowStatus } from '@/data/types';
+import { STATUS_LABELS, WorkflowStatus, ContentWithRelations } from '@/data/types';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { FileText, CheckCircle, Clock, AlertTriangle, TrendingUp, Wrench, CalendarClock, Radio, ArrowRight, Eye, UserPlus } from 'lucide-react';
+import { FileText, CheckCircle, Clock, AlertTriangle, TrendingUp, Wrench, CalendarClock, Radio, ArrowRight, Eye, UserPlus, Inbox } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+
+export const groupClientRequests = (contents: Pick<ContentWithRelations, 'status' | 'project_id'>[]) => {
+  const counts = new Map<string, number>();
+  for (const content of contents) {
+    if (content.status === 'client-request') {
+      counts.set(content.project_id, (counts.get(content.project_id) ?? 0) + 1);
+    }
+  }
+  return Array.from(counts, ([projectId, count]) => ({ projectId, count }));
+};
 
 const Dashboard = () => {
   const { contents, projects, setSelectedProject, pendingUsersCount } = useApp();
@@ -48,6 +59,7 @@ const Dashboard = () => {
   const reviewContents = contents.filter(c => c.status === 'review');
   const productionContents = contents.filter(c => c.status === 'production');
   const scheduledContents = contents.filter(c => c.status === 'scheduled');
+  const clientRequests = groupClientRequests(contents);
 
   const handleProjectClick = (project: typeof projects[number]) => {
     setSelectedProject(project);
@@ -88,6 +100,27 @@ const Dashboard = () => {
 
         {/* Alert banners */}
         <div className="flex flex-col gap-3">
+          {role !== 'client' && clientRequests.map(({ projectId, count }) => (
+            <Button
+              key={projectId}
+              variant="ghost"
+              onClick={() => navigate(`/clients/${projectId}/requests`)}
+              className="dashboard-request-notification w-full h-auto justify-between gap-3 whitespace-normal px-4 py-3 rounded-lg border text-left"
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <Inbox size={18} className="flex-shrink-0" />
+                <span className="text-sm font-medium break-words">
+                  {count} {count === 1 ? 'solicitação de post do cliente' : 'solicitações de posts do cliente'}
+                  {projects.find(project => project.id === projectId)?.name && (
+                    <span className="block text-xs font-normal mt-0.5">
+                      {projects.find(project => project.id === projectId)?.name}
+                    </span>
+                  )}
+                </span>
+              </span>
+              <ArrowRight size={16} className="flex-shrink-0" />
+            </Button>
+          ))}
           {inApproval > 0 && (
             <button
               onClick={() => {

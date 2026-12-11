@@ -15,3 +15,7 @@ Validation boundary: cross-user runtime impersonation is unavailable in the mana
 
 - [x] Add a "Solicitação" link under Workflow in the project sidebar, opening a dedicated page listing client requests.
 - [x] Keep the request count visible on both Workflow and Solicitação.
+
+# Home client requests
+
+- [x] Add and verify client post request notifications on Home with direct access to each project's requests; three tests and the signed-in Home-to-requests flow passed.
