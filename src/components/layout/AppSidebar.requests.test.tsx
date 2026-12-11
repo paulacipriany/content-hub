@@ -5,6 +5,12 @@ import AppSidebar from './AppSidebar';
 
 const state = vi.hoisted(() => ({
   collapsed: false,
+  selectedProject: { id: 'p1', name: 'Projeto', color: '#ffffff' } as { id: string; name: string; color: string } | null,
+  projects: [
+    { id: 'p1', name: 'Cliente um', color: '#ffffff' },
+    { id: 'p2', name: 'Cliente dois', color: '#ffffff' },
+    { id: 'p3', name: 'Sem pendências', color: '#ffffff' },
+  ],
   contents: [
     { id: '1', project_id: 'p1', status: 'client-request' },
     { id: '2', project_id: 'p1', status: 'client-request' },
@@ -12,7 +18,7 @@ const state = vi.hoisted(() => ({
     { id: '4', project_id: 'p1', status: 'review' },
   ],
 }));
-vi.mock('@/contexts/AppContext', () => ({ useApp: () => ({ sidebarCollapsed: state.collapsed, setSidebarCollapsed: vi.fn(), selectedProject: { id: 'p1', name: 'Projeto', color: '#ffffff' }, projects: [], setSelectedProject: vi.fn(), contents: state.contents, pendingUsersCount: 0 }) }));
+vi.mock('@/contexts/AppContext', () => ({ useApp: () => ({ sidebarCollapsed: state.collapsed, setSidebarCollapsed: vi.fn(), selectedProject: state.selectedProject, projects: state.projects, setSelectedProject: vi.fn(), contents: state.contents, pendingUsersCount: 0 }) }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ role: 'admin', profile: null, user: null, signOut: vi.fn() }) }));
 vi.mock('next-themes', () => ({ useTheme: () => ({ theme: 'light', setTheme: vi.fn() }) }));
 vi.mock('./UserProfileDialog', () => ({ default: () => null }));
@@ -31,6 +37,8 @@ const renderSidebar = () =>
       </Routes>
     </MemoryRouter>
   );
+
+beforeEach(() => { state.selectedProject = { id: 'p1', name: 'Projeto', color: '#ffffff' }; });
 
 describe('workflow request counter', () => {
   beforeEach(() => { state.collapsed = false; });
@@ -112,5 +120,52 @@ describe('workflow notification total', () => {
     state.contents = [{ id: '9', project_id: 'p1', status: 'idea' }];
     renderSidebar();
     expect(screen.queryByLabelText(/notificações do workflow/)).toBeNull();
+  });
+});
+
+describe('project notifications outside projects', () => {
+  beforeEach(() => {
+    state.selectedProject = null;
+    state.collapsed = false;
+    state.contents = [
+      { id: '1', project_id: 'p1', status: 'client-request' },
+      { id: '2', project_id: 'p1', status: 'review' },
+      { id: '3', project_id: 'p1', status: 'approval-client' },
+      { id: '4', project_id: 'p1', status: 'scheduled' },
+      { id: '5', project_id: 'p1', status: 'production' },
+      { id: '6', project_id: 'p2', status: 'review' },
+    ];
+  });
+
+  it('shows separate workflow totals beside each client outside a project', () => {
+    render(<MemoryRouter><AppSidebar /></MemoryRouter>);
+    expect(screen.getByLabelText('4 notificações de Cliente um').textContent).toBe('4');
+    expect(screen.getByLabelText('1 notificações de Cliente dois').textContent).toBe('1');
+  });
+
+  it('does not show a counter for a project without notifications', () => {
+    render(<MemoryRouter><AppSidebar /></MemoryRouter>);
+    expect(screen.queryByLabelText(/notificações de Sem pendências/)).toBeNull();
+  });
+
+  it('opens the correct project from its name and counter', () => {
+    renderSidebar();
+    fireEvent.click(screen.getByLabelText('4 notificações de Cliente um'));
+    expect(screen.getByTestId('landed').textContent).toBe('/clients/p1/dashboard');
+  });
+
+  it('updates the count when pending content changes', () => {
+    const view = render(<MemoryRouter><AppSidebar /></MemoryRouter>);
+    state.contents = state.contents.filter(c => c.status !== 'review');
+    view.rerender(<MemoryRouter><AppSidebar /></MemoryRouter>);
+    expect(screen.getByLabelText('3 notificações de Cliente um').textContent).toBe('3');
+    expect(screen.queryByLabelText(/notificações de Cliente dois/)).toBeNull();
+  });
+
+  it('keeps the global project counters hidden inside a project', () => {
+    state.selectedProject = state.projects[0];
+    render(<MemoryRouter><AppSidebar /></MemoryRouter>);
+    expect(screen.queryByLabelText(/notificações de Cliente/)).toBeNull();
+    expect(screen.getByLabelText('4 notificações do workflow').textContent).toBe('4');
   });
 });

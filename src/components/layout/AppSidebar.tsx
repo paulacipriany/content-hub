@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
 import UserProfileDialog from './UserProfileDialog';
+import { Button } from '@/components/ui/button';
 
 const globalNavItems = [
 { icon: Home, label: 'Home', path: '/' },
@@ -98,7 +99,13 @@ const AppSidebar = () => {
   contents.filter((c) => c.project_id === selectedProject.id && c.status === 'scheduled').length :
   0;
 
-  const workflowCount = requestCount + reviewCount + approvalCount + schedulingCount;
+  const projectNotificationCounts = new Map<string, number>();
+  for (const content of contents) {
+    if (['client-request', 'review', 'approval-client', 'scheduled'].includes(content.status)) {
+      projectNotificationCounts.set(content.project_id, (projectNotificationCounts.get(content.project_id) ?? 0) + 1);
+    }
+  }
+  const workflowCount = selectedProject ? projectNotificationCounts.get(selectedProject.id) ?? 0 : 0;
 
   // Count published posts without analysis
   const [postReportsCount, setPostReportsCount] = useState(0);
@@ -378,22 +385,32 @@ const AppSidebar = () => {
               <Plus size={14} className="text-sidebar-fg/60 hover:text-sidebar-fg-active cursor-pointer" onClick={() => navigate('/clients')} />
             </div>
             {projects.map((project) => {
+            const notificationCount = projectNotificationCounts.get(project.id) ?? 0;
             return (
-              <button
+              <Button
+                variant="ghost"
                 key={project.id}
                 onClick={() => {
                   setSelectedProject(project);
                   navigate(`/clients/${project.id}/dashboard`);
                 }}
-                className="w-full px-4 py-2 text-sm font-semibold truncate text-left transition-all duration-200 hover:brightness-125 active:scale-[0.98]">
+                className="h-auto w-full justify-start gap-2 px-4 py-2 text-sm font-semibold text-left text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-fg-active transition-all duration-200 active:scale-[0.98]">
                 
                   <span
-                  className="px-2 py-0.5 rounded text-xs uppercase tracking-wider font-semibold"
+                  className="min-w-0 truncate px-2 py-0.5 rounded text-xs uppercase tracking-wider font-semibold"
                   style={{ backgroundColor: project.color, color: contrastText(project.color) }}>
                   
                     {project.name}
                   </span>
-                </button>);
+                  {notificationCount > 0 && (
+                    <span
+                      className="sidebar-notification min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center flex-shrink-0"
+                      aria-label={`${notificationCount} notificações de ${project.name}`}
+                    >
+                      {notificationCount}
+                    </span>
+                  )}
+                </Button>);
 
           })}
           </div>
