@@ -9,8 +9,9 @@ import { STATUS_LABELS, WorkflowStatus, PLATFORM_LABELS, Platform, CONTENT_TYPE_
 import {
   FileText, Calendar, GitBranch, CheckCircle, Image, BarChart3,
   TrendingUp, Clock, ArrowRight, AlertTriangle, Eye, Heart, MessageCircle, Share2,
-  CalendarClock, ListTodo, Lightbulb, ClipboardList, Send, Radio,
+  CalendarClock, ListTodo, Lightbulb, ClipboardList, Send, Radio, Inbox,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
@@ -78,6 +79,7 @@ const ClientDashboardPage = () => {
   const inReview = projectContents.filter(c => c.status === 'review').length;
   const inProduction = projectContents.filter(c => c.status === 'production').length;
   const ideas = projectContents.filter(c => c.status === 'idea').length;
+  const clientRequests = projectContents.filter(c => c.status === 'client-request').length;
 
   // Stats cards
   const stats = [
@@ -90,7 +92,25 @@ const ClientDashboardPage = () => {
   ];
 
   // Alert banners
-  const banners = [
+  type DashboardBanner = {
+    condition: boolean;
+    path: string;
+    icon: LucideIcon;
+    count: number;
+    style: string;
+    text?: string;
+    label?: (count: number) => string;
+  };
+
+  const banners: DashboardBanner[] = [
+    ...(!isClient ? [{
+      condition: clientRequests > 0,
+      path: '/requests',
+      icon: Inbox,
+      count: clientRequests,
+      style: 'dashboard-request-notification',
+      label: (n: number) => `${n} ${n === 1 ? 'solicitação de post do cliente' : 'solicitações de posts do cliente'}`,
+    }] : []),
     { condition: inApproval > 0, path: '/approvals', icon: AlertTriangle, count: inApproval, text: 'aguardando aprovação', style: 'bg-red-50 border-red-200 dark:bg-red-950/50 dark:border-red-800 text-red-700 dark:text-red-400' },
     ...(!isClient ? [
       { condition: inReview > 0, path: '/review', icon: AlertTriangle, count: inReview, text: 'aguardando revisão', style: 'bg-orange-50 border-orange-200 dark:bg-orange-950/50 dark:border-orange-800 text-orange-700 dark:text-orange-400' },
@@ -161,7 +181,9 @@ const ClientDashboardPage = () => {
               >
                 <b.icon size={18} />
                 <span className="text-sm font-medium">
-                  {b.count} conteúdo{b.count > 1 ? 's' : ''} {b.text}
+                  {b.label
+                    ? b.label(b.count)
+                    : `${b.count} conteúdo${b.count > 1 ? 's' : ''} ${b.text}`}
                 </span>
                 <ArrowRight size={14} className="ml-auto" />
               </button>
