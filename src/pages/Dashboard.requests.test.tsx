@@ -3,11 +3,16 @@ import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import Dashboard, { groupClientRequests, groupProjectContents } from './Dashboard';
 
 const state = vi.hoisted(() => {
-  const initialContents = [
-    { id: 'r1', project_id: 'p1', status: 'client-request' as const, updated_at: '2026-12-11' },
-    { id: 'r2', project_id: 'p1', status: 'client-request' as const, updated_at: '2026-12-11' },
-    { id: 'r3', project_id: 'p2', status: 'client-request' as const, updated_at: '2026-12-11' },
-    { id: 'other', project_id: 'p1', status: 'production' as const, updated_at: '2026-12-11' },
+  const initialContents: Array<{
+    id: string;
+    project_id: string;
+    status: 'client-request' | 'production' | 'approval-client' | 'review' | 'scheduled';
+    updated_at: string;
+  }> = [
+    { id: 'r1', project_id: 'p1', status: 'client-request', updated_at: '2026-12-11' },
+    { id: 'r2', project_id: 'p1', status: 'client-request', updated_at: '2026-12-11' },
+    { id: 'r3', project_id: 'p2', status: 'client-request', updated_at: '2026-12-11' },
+    { id: 'other', project_id: 'p1', status: 'production', updated_at: '2026-12-11' },
   ];
   return {
     role: 'admin',
