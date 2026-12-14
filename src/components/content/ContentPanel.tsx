@@ -125,6 +125,30 @@ const ContentPanel = () => {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [draftSaved, setDraftSaved] = useState(true);
   const [datePopoverOpen, setDatePopoverOpen] = useState(false);
+  const [publicationError, setPublicationError] = useState(false);
+  const [mediaError, setMediaError] = useState(false);
+  const publishDateRef = useRef<HTMLButtonElement>(null);
+  const publishTimeRef = useRef<HTMLInputElement>(null);
+  const mediaUploadRef = useRef<HTMLButtonElement>(null);
+  const missingDate = publicationError && !selectedContent?.publish_date;
+  const missingTime = publicationError && !editPublishTime;
+
+  useEffect(() => {
+    if (missingDate || missingTime || mediaError) {
+      const field = missingDate ? publishDateRef.current : missingTime ? publishTimeRef.current : mediaUploadRef.current;
+      field?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      field?.focus({ preventScroll: true });
+    }
+  }, [missingDate, missingTime, mediaError]);
+
+  useEffect(() => {
+    setPublicationError(false);
+    setMediaError(false);
+  }, [selectedContent?.id]);
+
+  useEffect(() => {
+    if (mediaUrls.length > 0) setMediaError(false);
+  }, [mediaUrls.length]);
   const mediaSensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false);
   const savedSnapshotRef = useRef<string>('');
@@ -681,6 +705,7 @@ const ContentPanel = () => {
                       try {
                         // Block advancing to review without media
                         if (selectedContent.status === 'production' && mediaUrls.length === 0) {
+                          setMediaError(true);
                           toast({ title: 'Mídia obrigatória', description: 'Adicione pelo menos uma mídia antes de enviar para revisão.', variant: 'destructive' });
                           return;
                         }
@@ -700,6 +725,9 @@ const ContentPanel = () => {
                         await updateContentStatus(selectedContent.id, allStatuses[currentIdx + 1]); 
                         if (selectedContent.status === 'idea' || selectedContent.status === 'production' || selectedContent.status === 'review' || selectedContent.status === 'approval-client') setSelectedContent(null); 
                       } catch (error) {
+                        if (error instanceof Error && error.message.includes('obrigatório preencher a data e horário')) {
+                          setPublicationError(true);
+                        }
                         toast({ 
                           title: 'Erro', 
                           description: error instanceof Error ? error.message : 'Erro ao atualizar status', 
@@ -768,7 +796,13 @@ const ContentPanel = () => {
               ) : (
                 <Popover open={datePopoverOpen} onOpenChange={setDatePopoverOpen}>
                   <PopoverTrigger asChild>
-                    <button className="h-8 px-3 text-xs rounded-md border border-input bg-background text-foreground hover:bg-accent flex items-center gap-2 flex-1 text-left">
+                    <button
+                      ref={publishDateRef}
+                      aria-label="Data da publicação"
+                      aria-invalid={missingDate}
+                      aria-describedby={missingDate ? 'publish-date-error' : undefined}
+                      className={cn("h-8 px-3 text-xs rounded-md border bg-background text-foreground hover:bg-accent flex items-center gap-2 flex-1 text-left", missingDate ? "border-destructive ring-2 ring-destructive/20" : "border-input")}
+                    >
                       <CalIcon size={12} className="text-muted-foreground" />
                       {selectedContent.publish_date
                         ? format(new Date(selectedContent.publish_date + 'T12:00:00'), 'dd MMM yyyy', { locale: ptBR })
@@ -792,6 +826,9 @@ const ContentPanel = () => {
                 </Popover>
               )}
             </div>
+            {missingDate && !isClient && (
+              <p id="publish-date-error" role="alert" className="text-xs text-destructive pl-[108px]">Selecione a data da publicação.</p>
+            )}
             {!isIdeaBank && !isClient && (
               <div className="flex items-center gap-3 text-sm">
                 <span className="text-muted-foreground w-24 flex-shrink-0">Horário</span>
@@ -804,14 +841,21 @@ const ContentPanel = () => {
                   <div className="relative flex-1">
                     <Clock size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input
+                      ref={publishTimeRef}
+                      aria-label="Horário da publicação"
+                      aria-invalid={missingTime}
+                      aria-describedby={missingTime ? 'publish-time-error' : undefined}
                       type="time"
                       value={editPublishTime}
                       onChange={e => handleTimeChange(e.target.value)}
-                      className="h-8 w-full pl-8 pr-3 text-xs rounded-md border border-input bg-background text-foreground"
+                      className={cn("h-8 w-full pl-8 pr-3 text-xs rounded-md border bg-background text-foreground", missingTime ? "border-destructive ring-2 ring-destructive/20" : "border-input")}
                     />
                   </div>
                 )}
               </div>
+            )}
+            {missingTime && !isIdeaBank && !isClient && (
+              <p id="publish-time-error" role="alert" className="text-xs text-destructive pl-[108px]">Preencha o horário da publicação.</p>
             )}
             {!isIdeaBank && (
               <div className="flex items-center gap-3 text-sm">
@@ -1073,9 +1117,13 @@ const ContentPanel = () => {
                     && mediaUrls.length >= 1
                   ) && (
                     <button
+                      ref={mediaUploadRef}
+                      aria-invalid={mediaError}
+                      aria-describedby={mediaError ? 'media-upload-error' : undefined}
                       onClick={() => fileInputRef.current?.click()}
                       disabled={uploading}
                       className={cn("w-full h-20 border-2 border-dashed border-border rounded-lg flex flex-col items-center justify-center gap-1.5 hover:border-primary/40 hover:bg-primary/5 transition-colors text-muted-foreground",
+                        mediaError && "border-destructive ring-2 ring-destructive/20",
                         (selectedContent.content_type === 'video' || selectedContent.content_type === 'shorts' || selectedContent.content_type === 'reels') ? 'max-w-none aspect-[16/9]' : 'max-w-sm'
                       )}
                     >
@@ -1092,6 +1140,9 @@ const ContentPanel = () => {
                         </>
                       )}
                     </button>
+                  )}
+                  {mediaError && (
+                    <p id="media-upload-error" role="alert" className="text-xs text-destructive mt-2">Adicione pelo menos uma mídia antes de enviar para revisão.</p>
                   )}
                   <input
                     ref={fileInputRef}
