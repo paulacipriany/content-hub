@@ -1,24 +1,25 @@
 import TopBar from '@/components/layout/TopBar';
 import RemindersCard from '@/components/dashboard/RemindersCard';
+import DashboardNotification from '@/components/dashboard/DashboardNotification';
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useApp } from '@/contexts/AppContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { STATUS_LABELS, WorkflowStatus, ContentWithRelations } from '@/data/types';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { FileText, CheckCircle, Clock, AlertTriangle, TrendingUp, Wrench, CalendarClock, Radio, ArrowRight, Eye, UserPlus, Inbox } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-export const groupClientRequests = (contents: Pick<ContentWithRelations, 'status' | 'project_id'>[]) => {
+export const groupProjectContents = (contents: Pick<ContentWithRelations, 'project_id'>[]) => {
   const counts = new Map<string, number>();
   for (const content of contents) {
-    if (content.status === 'client-request') {
-      counts.set(content.project_id, (counts.get(content.project_id) ?? 0) + 1);
-    }
+    counts.set(content.project_id, (counts.get(content.project_id) ?? 0) + 1);
   }
   return Array.from(counts, ([projectId, count]) => ({ projectId, count }));
 };
+
+export const groupClientRequests = (contents: Pick<ContentWithRelations, 'status' | 'project_id'>[]) =>
+  groupProjectContents(contents.filter(content => content.status === 'client-request'));
 
 const Dashboard = () => {
   const { contents, projects, setSelectedProject, pendingUsersCount } = useApp();
@@ -60,6 +61,14 @@ const Dashboard = () => {
   const productionContents = contents.filter(c => c.status === 'production');
   const scheduledContents = contents.filter(c => c.status === 'scheduled');
   const clientRequests = groupClientRequests(contents);
+  const notificationProjects = (groups: ReturnType<typeof groupProjectContents>) => groups.map(group => ({
+    ...group,
+    projectName: projects.find(project => project.id === group.projectId)?.name ?? 'Projeto',
+  }));
+  const requestProjects = notificationProjects(clientRequests);
+  const approvalProjects = notificationProjects(groupProjectContents(pendingApprovals));
+  const reviewProjects = notificationProjects(groupProjectContents(reviewContents));
+  const schedulingProjects = notificationProjects(groupProjectContents(scheduledContents));
 
   const handleProjectClick = (project: typeof projects[number]) => {
     setSelectedProject(project);
@@ -100,86 +109,47 @@ const Dashboard = () => {
 
         {/* Alert banners */}
         <div className="flex flex-col gap-3">
-          {role !== 'client' && clientRequests.map(({ projectId, count }) => (
-            <Button
-              key={projectId}
-              variant="ghost"
-              onClick={() => navigate(`/clients/${projectId}/requests`)}
-              className="dashboard-request-notification w-full h-auto justify-between gap-3 whitespace-normal px-4 py-3 rounded-lg border text-left"
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <Inbox size={18} className="flex-shrink-0" />
-                <span className="text-sm font-medium break-words">
-                  {count} {count === 1 ? 'solicitação de post do cliente' : 'solicitações de posts do cliente'}
-                  {projects.find(project => project.id === projectId)?.name && (
-                    <span className="block text-xs font-normal mt-0.5">
-                      {projects.find(project => project.id === projectId)?.name}
-                    </span>
-                  )}
-                </span>
-              </span>
-              <ArrowRight size={16} className="flex-shrink-0" />
-            </Button>
-          ))}
-          {inApproval > 0 && (
-            <button
-              onClick={() => {
-                if (pendingApprovals.length > 0) {
-                  const firstPending = pendingApprovals[0];
-                  navigate(`/clients/${firstPending.project_id}/approvals`);
-                } else {
-                  navigate('/all-tasks', { state: { filterStatus: 'approval-client' } });
-                }
-              }}
-              className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border bg-red-50 border-red-200 dark:bg-red-950/50 dark:border-red-800 transition-all hover:shadow-sm hover:brightness-105 active:scale-[0.99]"
-            >
-              <div className="flex items-center gap-3">
-                <AlertTriangle size={18} className="text-red-700 dark:text-red-400" />
-                <span className="text-sm font-medium text-red-700 dark:text-red-400">
-                  {inApproval} conteúdo{inApproval > 1 ? 's' : ''} aguardando aprovação
-                </span>
-              </div>
-              <ArrowRight size={16} className="text-red-700 dark:text-red-400" />
-            </button>
+          {role !== 'client' && (
+            <DashboardNotification
+              icon={Inbox}
+              label={`${clientRequests.reduce((total, item) => total + item.count, 0)} ${clientRequests.reduce((total, item) => total + item.count, 0) === 1 ? 'solicitação de post do cliente' : 'solicitações de posts do cliente'}`}
+              projects={requestProjects}
+              pathFor={projectId => `/clients/${projectId}/requests`}
+              onNavigate={navigate}
+              className="dashboard-request-notification"
+              itemLabel={{ singular: 'solicitação', plural: 'solicitações' }}
+              showSingleProjectName
+            />
           )}
+          <DashboardNotification
+            icon={AlertTriangle}
+            label={`${inApproval} conteúdo${inApproval > 1 ? 's' : ''} aguardando aprovação`}
+            projects={approvalProjects}
+            pathFor={projectId => `/clients/${projectId}/approvals`}
+            onNavigate={navigate}
+            className="bg-red-50 border-red-200 text-red-700 dark:bg-red-950/50 dark:border-red-800 dark:text-red-400"
+            itemLabel={{ singular: 'conteúdo', plural: 'conteúdos' }}
+          />
           {role !== 'client' && (
             <>
-              {inReview > 0 && (
-                <button
-                  onClick={() => {
-                    if (reviewContents.length > 0) {
-                      navigate(`/clients/${reviewContents[0].project_id}/review`);
-                    }
-                  }}
-                  className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border bg-orange-50 border-orange-200 dark:bg-orange-950/50 dark:border-orange-800 transition-all hover:shadow-sm hover:brightness-105 active:scale-[0.99]"
-                >
-                  <div className="flex items-center gap-3">
-                    <Eye size={18} className="text-orange-700 dark:text-orange-400" />
-                    <span className="text-sm font-medium text-orange-700 dark:text-orange-400">
-                      {inReview} conteúdo{inReview > 1 ? 's' : ''} em revisão
-                    </span>
-                  </div>
-                  <ArrowRight size={16} className="text-orange-700 dark:text-orange-400" />
-                </button>
-              )}
-              {scheduled > 0 && (
-                <button
-                  onClick={() => {
-                    if (scheduledContents.length > 0) {
-                      navigate(`/clients/${scheduledContents[0].project_id}/scheduling`);
-                    }
-                  }}
-                  className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border bg-blue-50 border-blue-200 dark:bg-blue-950/50 dark:border-blue-800 transition-all hover:shadow-sm hover:brightness-105 active:scale-[0.99]"
-                >
-                  <div className="flex items-center gap-3">
-                    <CalendarClock size={18} className="text-blue-700 dark:text-blue-400" />
-                    <span className="text-sm font-medium text-blue-700 dark:text-blue-400">
-                      {scheduled} post{scheduled > 1 ? 's' : ''} pronto{scheduled > 1 ? 's' : ''} para agendar
-                    </span>
-                  </div>
-                  <ArrowRight size={16} className="text-blue-700 dark:text-blue-400" />
-                </button>
-              )}
+              <DashboardNotification
+                icon={Eye}
+                label={`${inReview} conteúdo${inReview > 1 ? 's' : ''} em revisão`}
+                projects={reviewProjects}
+                pathFor={projectId => `/clients/${projectId}/review`}
+                onNavigate={navigate}
+                className="bg-orange-50 border-orange-200 text-orange-700 dark:bg-orange-950/50 dark:border-orange-800 dark:text-orange-400"
+                itemLabel={{ singular: 'conteúdo', plural: 'conteúdos' }}
+              />
+              <DashboardNotification
+                icon={CalendarClock}
+                label={`${scheduled} post${scheduled > 1 ? 's' : ''} pronto${scheduled > 1 ? 's' : ''} para agendar`}
+                projects={schedulingProjects}
+                pathFor={projectId => `/clients/${projectId}/scheduling`}
+                onNavigate={navigate}
+                className="bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-950/50 dark:border-blue-800 dark:text-blue-400"
+                itemLabel={{ singular: 'post', plural: 'posts' }}
+              />
             </>
           )}
         </div>
