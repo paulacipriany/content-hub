@@ -19,3 +19,10 @@ Validation boundary: cross-user runtime impersonation is unavailable in the mana
 # Home client requests
 
 - [x] Add and verify client post request notifications on Home with direct access to each project's requests; three tests and the signed-in Home-to-requests flow passed.
+
+# Project dashboard request notification
+
+- [x] Add a project-scoped client request banner with direct access to requests.
+- [x] Resolve the sign-in loading block; 11 targeted tests passed, and the signed-in dashboard banner and click through to requests passed.
+
+Validation boundary: the separate notification bell reports a missing notifications table; it does not prevent the dashboard request banner and was not changed in this request.

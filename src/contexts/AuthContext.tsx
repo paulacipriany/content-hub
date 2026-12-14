@@ -82,6 +82,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     console.log('AuthContext: Initializing...');
     let mounted = true;
     let initialized = false;
+    let profileTimer: ReturnType<typeof setTimeout> | undefined;
 
     // Safety timeout: ensure loading spinner doesn't hang indefinitely
     const timeout = setTimeout(() => {
@@ -117,7 +118,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     initAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, newSession) => {
+      (event, newSession) => {
         console.log('AuthContext: onAuthStateChange event:', event);
         if (!mounted) return;
 
@@ -128,14 +129,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         setSession(newSession);
         setUser(newSession?.user ?? null);
+        clearTimeout(profileTimer);
 
         if (event === 'SIGNED_OUT') {
           setProfile(null);
           setRole(null);
           setLoading(false);
         } else if (newSession?.user) {
-          await fetchProfileAndRole(newSession.user.id, newSession.user);
-          if (mounted) setLoading(false);
+          // Auth callbacks run under the session lock. Query only after it is released.
+          profileTimer = setTimeout(async () => {
+            if (!mounted) return;
+            await fetchProfileAndRole(newSession.user.id, newSession.user);
+            if (mounted) setLoading(false);
+          }, 0);
         } else {
           setProfile(null);
           setRole(null);
@@ -147,6 +153,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       mounted = false;
       clearTimeout(timeout);
+      clearTimeout(profileTimer);
       subscription.unsubscribe();
     };
   }, [fetchProfileAndRole]);
