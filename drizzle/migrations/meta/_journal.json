@@ -15,6 +15,20 @@
       "when": 1796782126430,
       "tag": "0001_restrict_commemorative_dates_read_access",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797960943952,
+      "tag": "0002_create_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797960966520,
+      "tag": "0003_optimize_notification_policies",
+      "breakpoints": true
     }
   ]
 }

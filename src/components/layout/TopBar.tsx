@@ -119,7 +119,7 @@ const TopBar = ({ title, subtitle, actions, className, backTo, backLabel }: TopB
 
         <Popover>
           <PopoverTrigger asChild>
-            <button className="relative w-9 h-9 rounded-lg flex items-center justify-center hover:bg-secondary transition-colors">
+            <button aria-label="Notificações" className="relative w-9 h-9 rounded-lg flex items-center justify-center hover:bg-secondary transition-colors">
               <Bell size={18} className="text-muted-foreground" />
               {totalUnread > 0 && (
                 <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center px-1">

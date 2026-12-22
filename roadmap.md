@@ -26,3 +26,8 @@ Validation boundary: cross-user runtime impersonation is unavailable in the mana
 - [x] Resolve the sign-in loading block; 11 targeted tests passed, and the signed-in dashboard banner and click through to requests passed.
 
 Validation boundary: the separate notification bell reports a missing notifications table; it does not prevent the dashboard request banner and was not changed in this request.
+
+# Notification bell repair
+
+- [x] Create the missing notification history with recipient-scoped access and realtime updates.
+- [ ] Validate bell loading, realtime receipt, read state, deletion and content opening; clean up all test notifications.

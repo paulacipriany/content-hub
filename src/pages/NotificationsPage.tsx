@@ -11,7 +11,7 @@ import { toast } from '@/hooks/use-toast';
 
 const NotificationsPage = () => {
   const { notifications, markAsRead, markAllAsRead, deleteNotification, clearAll } = useRealtimeNotifications();
-  const { setSelectedProject, projects } = useApp();
+  const { setSelectedProject, setSelectedContent, projects } = useApp();
   const navigate = useNavigate();
 
   const getIcon = (type: string) => {
@@ -29,18 +29,16 @@ const NotificationsPage = () => {
       markAsRead(n.id);
     }
     
-    // Find project and navigate
-    const { data: contentData } = await supabase.from('contents').select('project_id, status').eq('id', n.contentId).single();
+    const { data: contentData } = await supabase.from('contents').select('*').eq('id', n.contentId).single();
     if (contentData?.project_id) {
       const proj = projects.find(p => p.id === contentData.project_id);
       if (proj) {
         setSelectedProject(proj);
-        
-        // If it's a content awaiting approval, go to approvals page
+
         if (contentData.status === 'approval-client') {
           navigate(`/clients/${proj.id}/approvals`);
         } else {
-          navigate(`/clients/${proj.id}/content?content=${n.contentId}`);
+          setSelectedContent(contentData);
         }
       }
     }
