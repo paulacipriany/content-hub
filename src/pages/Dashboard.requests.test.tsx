@@ -106,4 +106,15 @@ describe('Home project notification accordions', () => {
     fireEvent.click(screen.getByRole('button', { name: /Cliente Dois 1 conteúdo/ }));
     expect(state.navigate).toHaveBeenLastCalledWith('/clients/p2/review');
   });
+
+  it('expands scheduling notifications and opens the selected project scheduling', () => {
+    state.contents.splice(0, state.contents.length,
+      { id: 's1', project_id: 'p1', status: 'scheduled' as const, updated_at: '2026-12-11' },
+      { id: 's2', project_id: 'p2', status: 'scheduled' as const, updated_at: '2026-12-11' },
+    );
+    render(<Dashboard />);
+    fireEvent.click(screen.getByRole('button', { name: /2 posts prontos para agendar/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Cliente Um 1 post/ }));
+    expect(state.navigate).toHaveBeenLastCalledWith('/clients/p1/scheduling');
+  });
 });
